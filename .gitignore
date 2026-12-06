@@ -1,0 +1,48 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# builds
+dist/
+build/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+coverage/
+
+# env & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.keystore
+*.jks
+google-services.json
+
+# mobile
+apps/mobile/android/
+apps/mobile/ios/
+.expo/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# media / local data
+/data/
+*.mp4
+*.mkv
+*.mov
+*.mp3
+*.wav
+*.flac
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log
