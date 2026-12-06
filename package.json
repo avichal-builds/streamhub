@@ -1,0 +1,30 @@
+{
+  "name": "streamhub",
+  "private": true,
+  "description": "StreamHub monorepo – music, movies & video streaming for Android and web",
+  "license": "MIT",
+  "packageManager": "pnpm@10.26.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "infra:up": "docker compose --env-file .env -f infra/compose/docker-compose.yml up -d --wait && bash infra/scripts/init-storage.sh",
+    "infra:down": "docker compose --env-file .env -f infra/compose/docker-compose.yml stop",
+    "infra:ps": "docker compose --env-file .env -f infra/compose/docker-compose.yml ps",
+    "infra:logs": "docker compose --env-file .env -f infra/compose/docker-compose.yml logs -f --tail=100",
+    "infra:verify": "bash infra/scripts/verify-infra.sh"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "prettier": "^3.10.2",
+    "turbo": "^2.11.14",
+    "typescript": "~6.0.3"
+  }
+}
