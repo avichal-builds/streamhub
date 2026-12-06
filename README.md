@@ -35,6 +35,7 @@ See the [local development runbook](docs/runbooks/local-dev.md).
 - [Technical blueprint](docs/00-technical-blueprint.md)
 - [Architecture decisions](docs/adr/)
 - [Local development runbook](docs/runbooks/local-dev.md)
+- [Progress log](docs/PROGRESS.md)
 
 ## License
 
