@@ -1,4 +1,5 @@
 {
   "extends": "@streamhub/tsconfig/base.json",
+  "compilerOptions": { "module": "NodeNext", "moduleResolution": "NodeNext" },
   "include": ["src"]
 }

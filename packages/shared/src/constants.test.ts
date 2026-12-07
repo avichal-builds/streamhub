@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasRole } from './constants';
+import { hasRole } from './constants.js';
 
 describe('hasRole', () => {
   it('allows equal or higher roles', () => {

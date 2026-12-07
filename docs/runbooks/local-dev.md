@@ -33,6 +33,20 @@ pnpm infra:verify             # should end with "All infrastructure checks passe
 
 Nothing starts automatically on boot (`restart: "no"`), so StreamHub uses no RAM when you are not working on it.
 
+## API
+
+```bash
+pnpm infra:up
+pnpm --filter @streamhub/shared build     # once, and after changing packages/shared
+pnpm --filter @streamhub/api db:deploy    # apply migrations
+pnpm --filter @streamhub/api dev
+```
+
+- Health: http://127.0.0.1:4100/api/v1/health
+- Swagger docs (not in production): http://127.0.0.1:4100/api/docs
+- New migration after editing `apps/api/prisma/schema.prisma`: `pnpm --filter @streamhub/api db:migrate --name what_changed`
+- `pnpm test` needs the infrastructure running. It only uses the `streamhub_test` database.
+
 ## Services and ports (localhost only)
 
 | Service                  | Host port | Memory limit | Notes                                                         |

@@ -1,0 +1,62 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Keep in sync with ROLES in packages/shared (checked by a test).
+enum Role {
+  user
+  creator
+  moderator
+  admin
+
+  @@map("role")
+}
+
+enum UserStatus {
+  active
+  suspended
+  deleted
+
+  @@map("user_status")
+}
+
+model User {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  /// citext: A@x.com and a@x.com are the same account
+  email         String         @unique @db.Citext
+  passwordHash  String         @map("password_hash")
+  displayName   String         @map("display_name") @db.VarChar(80)
+  avatarUrl     String?        @map("avatar_url")
+  role          Role           @default(user)
+  status        UserStatus     @default(active)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  refreshTokens RefreshToken[]
+
+  @@map("users")
+}
+
+/// One row per issued refresh token. Only a hash is stored, never the token.
+model RefreshToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  /// All tokens rotated from one login share a family; reuse revokes the family.
+  familyId  String    @map("family_id") @db.Uuid
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
