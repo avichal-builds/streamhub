@@ -1,24 +1,30 @@
 'use client';
 
-import { Heart, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward } from 'lucide-react';
+import {
+  Heart,
+  LoaderCircle,
+  Pause,
+  Play,
+  Repeat,
+  Repeat1,
+  Shuffle,
+  SkipBack,
+  SkipForward,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import type { Track } from '@streamhub/shared';
 import type { CSSProperties } from 'react';
 import { useLibrary } from '@/lib/library';
-import { formatTime, usePlayer } from '@/lib/player';
-import { getAlbum, getTrack } from '@/lib/sample-data';
+import { formatTime, useCurrentTrack, usePlayer } from '@/lib/player';
 
 const icon =
   'grid size-11 place-items-center rounded-full text-muted transition-colors hover:text-text aria-pressed:text-coral';
 
-export function useCurrent() {
-  const id = usePlayer((s) => s.queue[s.index]);
-  if (!id) return null;
-  const track = getTrack(id);
-  return { track, album: getAlbum(track.albumId) };
-}
-
 export function PlayPause({ large = false }: { large?: boolean }) {
-  const { playing, toggle } = usePlayer();
-  const Icon = playing ? Pause : Play;
+  const { playing, buffering, toggle } = usePlayer();
+  const loading = playing && buffering;
+  const Icon = loading ? LoaderCircle : playing ? Pause : Play;
   return (
     <button
       type="button"
@@ -26,7 +32,11 @@ export function PlayPause({ large = false }: { large?: boolean }) {
       aria-label={playing ? 'Pause' : 'Play'}
       className={`grid shrink-0 place-items-center rounded-full bg-play text-ink transition-transform active:scale-95 ${large ? 'size-16' : 'size-11'}`}
     >
-      <Icon className={large ? 'size-7' : 'size-5'} fill="currentColor" aria-hidden />
+      <Icon
+        className={`${large ? 'size-7' : 'size-5'} ${loading ? 'animate-spin' : ''}`}
+        fill={loading ? 'none' : 'currentColor'}
+        aria-hidden
+      />
     </button>
   );
 }
@@ -66,10 +76,10 @@ export function Transport({ large = false }: { large?: boolean }) {
 }
 
 export function SeekBar() {
-  const current = useCurrent();
+  const track = useCurrentTrack();
   const { position, seek } = usePlayer();
-  if (!current) return null;
-  const total = current.track.seconds;
+  if (!track) return null;
+  const total = track.seconds;
   return (
     <div className="flex items-center gap-3 text-sm text-muted tabular-nums">
       <span className="w-9 text-right">{formatTime(position)}</span>
@@ -78,29 +88,59 @@ export function SeekBar() {
         className="seek"
         min={0}
         max={total}
-        value={position}
+        value={Math.floor(position)}
         onChange={(e) => seek(Number(e.target.value))}
         aria-label="Seek"
         aria-valuetext={`${formatTime(position)} of ${formatTime(total)}`}
-        style={{ '--done': `${(position / total) * 100}%` } as CSSProperties}
+        style={{ '--done': `${Math.min(position / total, 1) * 100}%` } as CSSProperties}
       />
       <span className="w-9">{formatTime(total)}</span>
     </div>
   );
 }
 
-export function LikeButton({ trackId, name }: { trackId: string; name: string }) {
-  const liked = useLibrary((s) => s.liked.includes(trackId));
+export function LikeButton({ track }: { track: Track }) {
+  const liked = useLibrary((s) => s.liked.some((t) => t.id === track.id));
   const toggle = useLibrary((s) => s.toggleLiked);
   return (
     <button
       type="button"
       className={icon}
-      aria-label={`Like ${name}`}
+      aria-label={`Like ${track.title}`}
       aria-pressed={liked}
-      onClick={() => toggle(trackId)}
+      onClick={() => toggle(track)}
     >
       <Heart className="size-5" fill={liked ? 'currentColor' : 'none'} aria-hidden />
     </button>
+  );
+}
+
+/** Desktop only: phones have volume keys. */
+export function Volume() {
+  const volume = usePlayer((s) => s.volume);
+  const set = (value: number) => usePlayer.setState({ volume: value });
+  const Icon = volume ? Volume2 : VolumeX;
+  return (
+    <div className="hidden items-center lg:flex">
+      <button
+        type="button"
+        className={icon}
+        aria-label={volume ? 'Mute' : 'Unmute'}
+        onClick={() => set(volume ? 0 : 1)}
+      >
+        <Icon className="size-5" aria-hidden />
+      </button>
+      <input
+        type="range"
+        className="seek w-24!"
+        min={0}
+        max={1}
+        step={0.05}
+        value={volume}
+        onChange={(e) => set(Number(e.target.value))}
+        aria-label="Volume"
+        style={{ '--done': `${volume * 100}%` } as CSSProperties}
+      />
+    </div>
   );
 }

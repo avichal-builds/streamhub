@@ -1,8 +1,8 @@
 /**
- * Fictional sample content for the design preview.
- * Replaced by the real API in Phases 3 to 5.
+ * Fictional movies, series and videos for the design preview.
+ * Replaced by the real API in Phases 4 and 5. Music is already real.
  */
-import type { Album, Title, Track, Video } from './types';
+import type { Title, Video } from './types';
 
 export const titles: Title[] = [
   {
@@ -135,72 +135,6 @@ export const titles: Title[] = [
   },
 ];
 
-export const albums: Album[] = [
-  {
-    id: 'verandah',
-    name: 'Verandah Tapes',
-    artist: 'Neem & Static',
-    mood: 'Slow evenings',
-    cover: 'waves',
-    colors: ['#123c3a', '#f2b84b', '#e4643c'],
-  },
-  {
-    id: 'blue-auto',
-    name: 'Blue Auto',
-    artist: 'Meter Down',
-    mood: 'City driving',
-    cover: 'bars',
-    colors: ['#1b2a6b', '#f6d14a', '#f26a5a'],
-  },
-  {
-    id: 'first-rain',
-    name: 'First Rain, Again',
-    artist: 'Petrichor Club',
-    mood: 'Rainy days',
-    cover: 'rings',
-    colors: ['#d7e3dc', '#1f5c57', '#e98a6d'],
-  },
-  {
-    id: 'night-bazaar',
-    name: 'Night Bazaar',
-    artist: 'Hundred Watt Moon',
-    mood: 'Late dance',
-    cover: 'tiles',
-    colors: ['#2a0f2e', '#ff5d73', '#ffc145'],
-  },
-  {
-    id: 'marigold',
-    name: 'Marigold Math',
-    artist: 'Odd Tabla',
-    mood: 'Focus',
-    cover: 'petals',
-    colors: ['#7a1f1f', '#ffab2e', '#ffe1a0'],
-  },
-  {
-    id: 'stairwell',
-    name: 'Stairwell Choir',
-    artist: 'Third Floor Left',
-    mood: 'Voices',
-    cover: 'steps',
-    colors: ['#e8d8c3', '#31456b', '#d4573b'],
-  },
-];
-
-export const tracks: Track[] = [
-  { id: 't1', name: 'Ceiling Fan Lullaby', albumId: 'verandah', seconds: 214 },
-  { id: 't2', name: 'Half Fare', albumId: 'blue-auto', seconds: 187 },
-  { id: 't3', name: 'Umbrella for Two', albumId: 'first-rain', seconds: 241 },
-  { id: 't4', name: 'Neon Jalebi', albumId: 'night-bazaar', seconds: 198 },
-  { id: 't5', name: 'Seven and a Half Beats', albumId: 'marigold', seconds: 305 },
-  { id: 't6', name: 'Echo, Second Landing', albumId: 'stairwell', seconds: 176 },
-  { id: 't7', name: 'Cane Chair', albumId: 'verandah', seconds: 229 },
-  { id: 't8', name: 'Flyover at 2 AM', albumId: 'blue-auto', seconds: 263 },
-  { id: 't9', name: 'Wet Earth', albumId: 'first-rain', seconds: 202 },
-  { id: 't10', name: 'Last Stall Open', albumId: 'night-bazaar', seconds: 221 },
-  { id: 't11', name: 'Long Division', albumId: 'marigold', seconds: 278 },
-  { id: 't12', name: 'Lift Out of Order', albumId: 'stairwell', seconds: 193 },
-];
-
 export const videos: Video[] = [
   {
     id: 'v1',
@@ -252,6 +186,3 @@ function must<T extends { id: string }>(list: T[], id: string): T {
   return found;
 }
 export const getTitle = (id: string) => must(titles, id);
-export const getAlbum = (id: string) => must(albums, id);
-export const getTrack = (id: string) => must(tracks, id);
-export const albumTracks = (id: string) => tracks.filter((t) => t.albumId === id);

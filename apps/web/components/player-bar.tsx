@@ -1,14 +1,12 @@
 'use client';
 
-import { usePlayer } from '@/lib/player';
-import { Cover } from './cover';
-import { LikeButton, PlayPause, SeekBar, Transport, useCurrent } from './player-controls';
+import { useCurrentTrack, usePlayer } from '@/lib/player';
+import { Artwork } from './artwork';
+import { LikeButton, PlayPause, SeekBar, Transport, Volume } from './player-controls';
 
 export function PlayerBar() {
-  const current = useCurrent();
-  const setOpen = usePlayer((s) => s.setOpen);
-  if (!current) return null;
-  const { track, album } = current;
+  const track = useCurrentTrack();
+  if (!track) return null;
   return (
     <section
       aria-label="Player"
@@ -16,14 +14,14 @@ export function PlayerBar() {
     >
       <button
         type="button"
-        onClick={() => setOpen(true)}
-        aria-label={`Open player: ${track.name}`}
+        onClick={() => usePlayer.setState({ open: true })}
+        aria-label={`Open player: ${track.title}`}
         className="flex min-w-0 flex-1 items-center gap-3 text-left"
       >
-        <Cover album={album} className="size-12 shrink-0 rounded md:size-14" />
+        <Artwork track={track} className="size-12 shrink-0 rounded md:size-14" />
         <span className="min-w-0 leading-snug">
-          <span className="block truncate font-semibold">{track.name}</span>
-          <span className="block truncate text-sm text-muted">{album.artist}</span>
+          <span className="block truncate font-semibold">{track.title}</span>
+          <span className="block truncate text-sm text-muted">{track.artist}</span>
         </span>
       </button>
       <div className="hidden md:block">
@@ -31,7 +29,8 @@ export function PlayerBar() {
         <SeekBar />
       </div>
       <div className="flex items-center md:justify-end">
-        <LikeButton trackId={track.id} name={track.name} />
+        <Volume />
+        <LikeButton track={track} />
         <span className="md:hidden">
           <PlayPause />
         </span>

@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
-import type { Album, CoverKind } from '@/lib/types';
 
 const row = <T,>(n: number, draw: (i: number) => T) => Array.from({ length: n }, (_, i) => draw(i));
 
-const patterns: Record<CoverKind, (a: string, b: string) => ReactNode> = {
-  rings: (a, b) => (
+const patterns = {
+  rings: (a: string, b: string): ReactNode => (
     <>
       {row(6, (i) => (
         <circle key={i} cx="62" cy="64" r={10 + i * 12} fill="none" stroke={a} strokeWidth="5" />
@@ -12,14 +11,14 @@ const patterns: Record<CoverKind, (a: string, b: string) => ReactNode> = {
       <circle cx="24" cy="24" r="11" fill={b} />
     </>
   ),
-  bars: (a, b) => (
+  bars: (a: string, b: string): ReactNode => (
     <>
       {[34, 58, 26, 72, 46, 64, 30].map((h, i) => (
         <rect key={i} x={10 + i * 11.8} y={100 - h} width="8" height={h} fill={i === 3 ? b : a} />
       ))}
     </>
   ),
-  waves: (a, b) => (
+  waves: (a: string, b: string): ReactNode => (
     <>
       <circle cx="68" cy="34" r="17" fill={b} />
       {row(5, (i) => (
@@ -33,7 +32,7 @@ const patterns: Record<CoverKind, (a: string, b: string) => ReactNode> = {
       ))}
     </>
   ),
-  tiles: (a, b) => (
+  tiles: (a: string, b: string): ReactNode => (
     <>
       {row(16, (i) => {
         const x = (i % 4) * 25;
@@ -50,7 +49,7 @@ const patterns: Record<CoverKind, (a: string, b: string) => ReactNode> = {
       })}
     </>
   ),
-  petals: (a, b) => (
+  petals: (a: string, b: string): ReactNode => (
     <g transform="translate(50 50)">
       {row(14, (i) => (
         <ellipse key={i} cy="-29" rx="7" ry="17" fill={a} transform={`rotate(${(i * 360) / 14})`} />
@@ -60,7 +59,7 @@ const patterns: Record<CoverKind, (a: string, b: string) => ReactNode> = {
       ))}
     </g>
   ),
-  steps: (a, b) => (
+  steps: (a: string, b: string): ReactNode => (
     <>
       {row(6, (i) => (
         <rect key={i} x={i * 16.7} y={86 - i * 13} width="100" height="100" fill={i % 2 ? b : a} />
@@ -70,12 +69,23 @@ const patterns: Record<CoverKind, (a: string, b: string) => ReactNode> = {
   ),
 };
 
-export function Cover({ album, className }: { album: Album; className?: string }) {
-  const [background, a, b] = album.colors;
+type Design = [kind: keyof typeof patterns, background: string, a: string, b: string];
+const designs: Design[] = [
+  ['waves', '#123c3a', '#f2b84b', '#e4643c'],
+  ['bars', '#1b2a6b', '#f6d14a', '#f26a5a'],
+  ['rings', '#d7e3dc', '#1f5c57', '#e98a6d'],
+  ['tiles', '#2a0f2e', '#ff5d73', '#ffc145'],
+  ['petals', '#7a1f1f', '#ffab2e', '#ffe1a0'],
+  ['steps', '#e8d8c3', '#31456b', '#d4573b'],
+];
+
+/** Original cover art, chosen by number. Used for genres and for tracks without artwork. */
+export function Pattern({ seed, className }: { seed: number; className?: string }) {
+  const [kind, background, a, b] = designs[seed % designs.length]!;
   return (
     <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
       <rect width="100" height="100" fill={background} />
-      {patterns[album.cover](a, b)}
+      {patterns[kind](a, b)}
     </svg>
   );
 }

@@ -4,8 +4,9 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { Navigation } from '@/components/navigation';
 import { NowPlaying } from '@/components/now-playing';
+import { PlayerAudio } from '@/components/player-audio';
 import { PlayerBar } from '@/components/player-bar';
-import { PlayerClock } from '@/components/player-clock';
+import { Startup } from '@/components/startup';
 import { Toast } from '@/components/toast';
 
 export const metadata: Metadata = {
@@ -24,15 +25,17 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           Skip to content
         </a>
-        <Navigation />
-        {/* Bottom padding leaves room for the player bar, plus the tab bar on phones. */}
-        <main id="main" className="min-h-dvh overflow-x-clip pb-44 md:pl-52 md:pb-32">
-          {children}
-        </main>
-        <PlayerBar />
-        <NowPlaying />
-        <Toast />
-        <PlayerClock />
+        <Startup>
+          <Navigation />
+          {/* Bottom padding leaves room for the player bar, plus the tab bar on phones. */}
+          <main id="main" className="min-h-dvh overflow-x-clip pb-44 md:pl-52 md:pb-32">
+            {children}
+          </main>
+          <PlayerBar />
+          <NowPlaying />
+          <Toast />
+          <PlayerAudio />
+        </Startup>
       </body>
     </html>
   );

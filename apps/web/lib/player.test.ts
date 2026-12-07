@@ -1,40 +1,51 @@
+import type { Track } from '@streamhub/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { usePlayer } from './player';
-import { searchAll } from './search';
+import { searchSamples } from './search';
 
-const ids = ['t1', 't2', 't3', 't4'];
+const tracks = ['a', 'b', 'c', 'd'].map((id): Track => ({
+  id,
+  title: id,
+  artist: 'Artist',
+  seconds: 200,
+  genre: null,
+  artworkUrls: [],
+  streamUrl: '',
+  sourceUrl: '',
+}));
 const s = () => usePlayer.getState();
+const ids = () => s().queue.map((t) => t.id);
 
 describe('player', () => {
   beforeEach(() => usePlayer.setState(usePlayer.getInitialState(), true));
 
   it('starts from the chosen track', () => {
-    s().playList(ids, 't3');
+    s().playList(tracks, tracks[2]);
     expect(s()).toMatchObject({ index: 2, playing: true });
   });
 
   it('stops at the end, or wraps when repeating all', () => {
-    s().playList(ids, 't4');
-    s().next();
+    s().playList(tracks, tracks[3]);
+    s().trackEnded();
     expect(s()).toMatchObject({ index: 0, playing: false });
-    s().playList(ids, 't4');
+    s().playList(tracks, tracks[3]);
     s().cycleRepeat();
-    s().next();
+    s().trackEnded();
     expect(s()).toMatchObject({ index: 0, playing: true });
   });
 
-  it('moves on when a track ends, but not when repeating one', () => {
-    s().playList(ids);
-    s().seek(213.5);
-    s().tick(1);
-    expect(s()).toMatchObject({ index: 1, position: 0 });
-    usePlayer.setState({ repeat: 'one', position: 186.5 });
-    s().tick(1);
-    expect(s()).toMatchObject({ index: 1, position: 0 });
+  it('restarts the audio when a single track repeats', () => {
+    s().playList([tracks[0]!]);
+    for (const repeat of ['all', 'one'] as const) {
+      usePlayer.setState({ repeat, position: 200 });
+      const before = s().seeks;
+      s().trackEnded();
+      expect(s()).toMatchObject({ index: 0, position: 0, playing: true, seeks: before + 1 });
+    }
   });
 
   it('previous restarts first, then goes back', () => {
-    s().playList(ids, 't2');
+    s().playList(tracks, tracks[1]);
     s().seek(30);
     s().previous();
     expect(s()).toMatchObject({ index: 1, position: 0 });
@@ -43,23 +54,19 @@ describe('player', () => {
   });
 
   it('shuffle keeps the current track and can be undone', () => {
-    s().playList(ids, 't3');
+    s().playList(tracks, tracks[2]);
     s().toggleShuffle();
-    expect(s().queue[s().index]).toBe('t3');
-    expect([...s().queue].sort()).toEqual(ids);
+    expect(ids()[s().index]).toBe('c');
+    expect(ids().sort()).toEqual(['a', 'b', 'c', 'd']);
     s().toggleShuffle();
-    expect(s()).toMatchObject({ queue: ids, index: 2 });
+    expect(ids()).toEqual(['a', 'b', 'c', 'd']);
+    expect(s().index).toBe(2);
   });
 });
 
-describe('searchAll', () => {
-  it('searches across every content type', () => {
-    const found = searchAll('RAIN');
-    expect(found.titles.map((t) => t.id)).toContain('monsoon-line');
-    expect(found.albums.map((a) => a.id)).toEqual(['first-rain']);
-  });
-
-  it('finds nothing for an empty query', () => {
-    expect(Object.values(searchAll('  ')).flat()).toEqual([]);
+describe('searchSamples', () => {
+  it('matches words in any field and nothing for an empty query', () => {
+    expect(searchSamples('THRILLER train').titles.map((t) => t.id)).toEqual(['monsoon-line']);
+    expect(Object.values(searchSamples('  ')).flat()).toEqual([]);
   });
 });

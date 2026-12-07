@@ -4,16 +4,17 @@ _Last updated: 2026-12-07_
 
 ## Current position
 
-**Steps 1.1 to 1.4 done: accounts work on the website. Next: Step 1.5 (Expo Android app with login on a phone).**
+**Steps 1.1 to 1.4 done, and real music plays on the website (first part of Phase 3). Next: save liked songs and playlists to the account, or Step 1.5 (Android app).**
 
 ## Phase status
 
-| Phase                                  | Status                                                                |
-| -------------------------------------- | --------------------------------------------------------------------- |
-| 0 – Requirements & architecture        | ✅ Done ([blueprint](00-technical-blueprint.md), approved 2026-12-06) |
-| 1 – Setup, DB, backend, frontend, auth | 🚧 In progress                                                        |
-| 2 – Web and mobile UI                  | 🚧 Web design preview done with sample data; mobile app not started   |
-| 3 – 10                                 | ⏳ Not started                                                        |
+| Phase                                  | Status                                                                                                        |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 0 – Requirements & architecture        | ✅ Done ([blueprint](00-technical-blueprint.md), approved 2026-12-06)                                         |
+| 1 – Setup, DB, backend, frontend, auth | 🚧 In progress                                                                                                |
+| 2 – Web and mobile UI                  | 🚧 Web design preview done with sample data; mobile app not started                                           |
+| 3 – Music                              | 🚧 Audius catalogue, search and web player done; playlists, own uploads and Android background playback to do |
+| 4 – 10                                 | ⏳ Not started                                                                                                |
 
 ## Phase 1 steps
 
@@ -32,7 +33,8 @@ _Last updated: 2026-12-07_
 - Repo public, MIT licence.
 - [ADR-0001](adr/0001-phase1-foundation-choices.md): SeaweedFS instead of MinIO, PostgreSQL 18, TypeScript `~6.0.3`.
 - Prisma pinned to `7.10.1` (npm `latest` is an 8.0 release candidate). Own zod validation pipe, because `nestjs-zod` does not support NestJS 12 yet.
-- Web preview uses fictional titles and original SVG artwork (`apps/web/lib/sample-data.ts`). The player has no audio yet.
+- Movies and videos on the website are fictional samples with original SVG artwork (`apps/web/lib/sample-data.ts`).
+- [ADR-0002](adr/0002-music-from-audius.md): music from Audius, verified artists only.
 
 ## Known gaps
 
@@ -43,6 +45,8 @@ _Last updated: 2026-12-07_
 
 ## Pending owner actions
 
+- [ ] Optional: create a free Jamendo `client_id` at https://devportal.jamendo.com for more music (non-commercial use).
+- [ ] Read the Audius API Terms before a public launch (see ADR-0002).
 - [ ] Grant the `workflow` scope (`gh auth refresh -h github.com -s workflow`) before step 1.6.
 
 ## How to resume

@@ -1,12 +1,16 @@
 'use client';
 
 import { Search, X } from 'lucide-react';
-import { useDeferredValue, useRef, useState } from 'react';
-import { AlbumCard, Poster, TrackList, VideoCard } from '@/components/cards';
-import { Cover } from '@/components/cover';
+import { MUSIC_GENRES } from '@streamhub/shared';
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import { Poster, TrackList, VideoCard } from '@/components/cards';
+import { MusicProblem, TrackListLoading } from '@/components/music-status';
+import { Pattern } from '@/components/pattern';
 import { Scene } from '@/components/scene';
-import { albums, titles } from '@/lib/sample-data';
-import { searchAll } from '@/lib/search';
+import { useTrackSearch } from '@/lib/music';
+import { titles } from '@/lib/sample-data';
+import { searchSamples } from '@/lib/search';
 
 const grid = 'grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6';
 const heading = 'mt-10 mb-4 text-2xl font-bold';
@@ -14,8 +18,18 @@ const heading = 'mt-10 mb-4 text-2xl font-bold';
 export function SearchView() {
   const [query, setQuery] = useState('');
   const input = useRef<HTMLInputElement>(null);
-  const found = searchAll(useDeferredValue(query));
-  const total = Object.values(found).flat().length;
+  const text = query.trim();
+  // Songs come from the network, so wait until typing pauses.
+  const [settled, setSettled] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(text), 300);
+    return () => clearTimeout(timer);
+  }, [text]);
+  const songs = useTrackSearch(settled);
+  const found = searchSamples(text);
+  const total = found.titles.length + found.videos.length + (songs.data?.length ?? 0);
+  const searching = text.length >= 2 && (settled !== text || songs.isFetching);
+  const done = text !== '' && !searching && !songs.isError;
 
   const pick = (value: string) => {
     setQuery(value);
@@ -55,10 +69,10 @@ export function SearchView() {
         )}
       </div>
       <p role="status" className="sr-only">
-        {query.trim() && `${total} results`}
+        {done && `${total} results`}
       </p>
 
-      {!query.trim() && (
+      {!text && (
         <>
           <h2 className={heading}>Watch by genre</h2>
           <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -73,23 +87,26 @@ export function SearchView() {
                 </li>
               ))}
           </ul>
-          <h2 className={heading}>Listen by mood</h2>
+          <h2 className={heading}>Listen by genre</h2>
           <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
-            {albums.map((a) => (
-              <li key={a.id}>
-                <button type="button" className={tile} onClick={() => pick(a.mood)}>
-                  <Cover album={a} className="absolute top-1/2 w-full -translate-y-1/2" />
-                  <span className={tileName}>{a.mood}</span>
-                </button>
+            {MUSIC_GENRES.map((genre, i) => (
+              <li key={genre}>
+                <Link
+                  href={`/music?genre=${encodeURIComponent(genre)}`}
+                  className={`block ${tile}`}
+                >
+                  <Pattern seed={i} className="absolute top-1/2 w-full -translate-y-1/2" />
+                  <span className={tileName}>{genre}</span>
+                </Link>
               </li>
             ))}
           </ul>
         </>
       )}
 
-      {query.trim() && total === 0 && (
+      {done && total === 0 && (
         <p className="mt-10 text-xl">
-          Nothing matches “{query.trim()}”. Try a genre like thriller, or a mood like rainy.
+          Nothing matches “{text}”. Try an artist, or a genre like thriller.
         </p>
       )}
       {found.titles.length > 0 && (
@@ -104,22 +121,16 @@ export function SearchView() {
           </ul>
         </section>
       )}
-      {found.tracks.length > 0 && (
+      {text.length >= 2 && (searching || songs.isError || !!songs.data?.length) && (
         <section>
           <h2 className={heading}>Songs</h2>
-          <TrackList tracks={found.tracks} />
-        </section>
-      )}
-      {found.albums.length > 0 && (
-        <section>
-          <h2 className={heading}>Albums</h2>
-          <ul className={grid}>
-            {found.albums.map((a) => (
-              <li key={a.id}>
-                <AlbumCard album={a} />
-              </li>
-            ))}
-          </ul>
+          {searching ? (
+            <TrackListLoading />
+          ) : songs.isError ? (
+            <MusicProblem retry={songs.refetch} />
+          ) : (
+            <TrackList tracks={songs.data ?? []} />
+          )}
         </section>
       )}
       {found.videos.length > 0 && (

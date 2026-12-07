@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Poster, TrackList } from '@/components/cards';
 import { useLibrary } from '@/lib/library';
-import { titles, tracks } from '@/lib/sample-data';
+import { titles } from '@/lib/sample-data';
 
 const link = 'font-semibold text-text underline underline-offset-4';
 
@@ -35,7 +35,7 @@ export function LibraryView() {
       )}
       <h2 className="mt-12 mb-3 text-2xl font-bold">Liked songs</h2>
       {liked.length ? (
-        <TrackList tracks={pick(liked, tracks)} />
+        <TrackList tracks={liked} />
       ) : (
         <p className="text-lg text-muted">
           Tap the heart on any song in{' '}

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import { AlbumCard, TrackList } from '@/components/cards';
-import { albums, tracks } from '@/lib/sample-data';
+import { Suspense } from 'react';
+import { MusicBrowser } from './music-browser';
 
 export const metadata: Metadata = { title: 'Music' };
 
@@ -8,16 +8,30 @@ export default function MusicPage() {
   return (
     <div className="gutter pt-8 md:pt-12">
       <h1 className="display text-5xl md:text-6xl">Music</h1>
-      <h2 className="mt-10 mb-4 text-2xl font-bold">Albums</h2>
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 xl:grid-cols-6">
-        {albums.map((album) => (
-          <li key={album.id}>
-            <AlbumCard album={album} />
-          </li>
-        ))}
-      </ul>
-      <h2 className="mt-12 mb-3 text-2xl font-bold">All songs</h2>
-      <TrackList tracks={tracks} />
+      <Suspense>
+        <MusicBrowser />
+      </Suspense>
+      <p className="mt-14 max-w-[70ch] text-muted">
+        Music by verified artists on{' '}
+        <a
+          href="https://audius.co"
+          target="_blank"
+          rel="noreferrer"
+          className="underline underline-offset-4"
+        >
+          Audius
+        </a>
+        , streamed under the{' '}
+        <a
+          href="https://audius.org/open-music-license.pdf"
+          target="_blank"
+          rel="noreferrer"
+          className="underline underline-offset-4"
+        >
+          Open Music License
+        </a>
+        . Each song belongs to its artist.
+      </p>
     </div>
   );
 }

@@ -1,7 +1,8 @@
-import { AlbumCard, Poster, ResumeCard, VideoCard } from '@/components/cards';
+import { Poster, ResumeCard, VideoCard } from '@/components/cards';
 import { Hero } from '@/components/hero';
 import { Shelf } from '@/components/shelf';
-import { albums, continueWatching, featuredIds, getTitle, titles, videos } from '@/lib/sample-data';
+import { TrackShelf } from '@/components/track-shelf';
+import { continueWatching, featuredIds, getTitle, titles, videos } from '@/lib/sample-data';
 
 export default function HomePage() {
   return (
@@ -14,13 +15,7 @@ export default function HomePage() {
           </li>
         ))}
       </Shelf>
-      <Shelf title="Albums for tonight" href="/music">
-        {albums.map((album) => (
-          <li key={album.id} className="w-40 shrink-0 snap-start md:w-52">
-            <AlbumCard album={album} />
-          </li>
-        ))}
-      </Shelf>
+      <TrackShelf />
       <Shelf title="Movies and series" href="/movies">
         {titles.map((title) => (
           <li key={title.id} className="w-40 shrink-0 snap-start md:w-52">

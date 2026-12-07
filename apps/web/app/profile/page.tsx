@@ -9,8 +9,8 @@ export default function ProfilePage() {
       <h1 className="display text-5xl md:text-6xl">Profile</h1>
       <ProfileView />
       <p className="mt-14 max-w-[60ch] text-muted">
-        Your watchlist and liked songs are saved in this browser only for now. Every title, artist
-        and channel shown is fictional.
+        Your watchlist and liked songs are saved in this browser only for now. The movies, series
+        and creator videos are fictional samples.
       </p>
     </div>
   );
