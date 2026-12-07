@@ -3,6 +3,7 @@
 import { Clapperboard, House, Library, Music2, Search, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useSession } from '@/lib/session';
 
 const items = [
   { href: '/', label: 'Home', Icon: House },
@@ -31,6 +32,7 @@ function Mark() {
 /** Left rail on wide screens, bottom tabs on phones. */
 export function Navigation() {
   const path = usePathname();
+  const guest = useSession((s) => s.status === 'guest');
   const isActive = (href: string) =>
     href === '/'
       ? path === '/'
@@ -61,6 +63,14 @@ export function Navigation() {
           </li>
         ))}
       </ul>
+      {guest && (
+        <Link
+          href="/login"
+          className="mx-3 mt-6 hidden h-11 items-center justify-center rounded-full bg-text font-semibold text-ink hover:bg-white md:flex"
+        >
+          Sign in
+        </Link>
+      )}
     </nav>
   );
 }

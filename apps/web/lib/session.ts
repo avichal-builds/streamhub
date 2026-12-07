@@ -1,0 +1,69 @@
+import type { LoginInput, RegisterInput, SessionUser } from '@streamhub/shared';
+import { create } from 'zustand';
+
+/** `offline` means the API could not be reached, so we do not know who is signed in. */
+type Status = 'loading' | 'guest' | 'user' | 'offline';
+
+interface SessionState {
+  status: Status;
+  user: SessionUser | null;
+}
+
+export const useSession = create<SessionState>(() => ({ status: 'loading', user: null }));
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly code: string,
+    /** First message for each invalid field. */
+    readonly fields: Record<string, string> = {},
+  ) {
+    super(message);
+  }
+}
+
+const UNREACHABLE = 'Can’t reach StreamHub right now. Try again in a moment.';
+
+async function post<T>(path: string, body: object = {}): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api/v1/auth/${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(UNREACHABLE, 'UNREACHABLE');
+  }
+  if (res.status === 204) return undefined as T;
+  // The proxy answers with plain text when the API is down.
+  const data = await res.json().catch(() => null);
+  if (res.ok && data) return data as T;
+  const error = data?.error;
+  if (res.status >= 500 || !error) throw new ApiError(UNREACHABLE, 'UNREACHABLE');
+  const details: { path: string; message: string }[] = error.details ?? [];
+  throw new ApiError(
+    error.message,
+    error.code,
+    Object.fromEntries(details.map((d) => [d.path, d.message]).reverse()),
+  );
+}
+
+const apply = (user: SessionUser | null) =>
+  useSession.setState({ user, status: user ? 'user' : 'guest' });
+
+export async function restoreSession(): Promise<void> {
+  try {
+    apply((await post<{ user: SessionUser | null }>('session')).user);
+  } catch {
+    useSession.setState({ user: null, status: 'offline' });
+  }
+}
+export const signIn = async (input: LoginInput) =>
+  apply((await post<{ user: SessionUser }>('login', input)).user);
+export const signUp = async (input: RegisterInput) =>
+  apply((await post<{ user: SessionUser }>('register', input)).user);
+export async function signOut(): Promise<void> {
+  await post('logout');
+  apply(null);
+}

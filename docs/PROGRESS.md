@@ -4,7 +4,7 @@ _Last updated: 2026-12-07_
 
 ## Current position
 
-**Web design preview done (owner asked for design before login). Next: Step 1.3 (authentication), then login/register pages.**
+**Steps 1.1 to 1.4 done: accounts work on the website. Next: Step 1.5 (Expo Android app with login on a phone).**
 
 ## Phase status
 
@@ -17,14 +17,14 @@ _Last updated: 2026-12-07_
 
 ## Phase 1 steps
 
-| Step | What                                                                                                                                   | Status                                                               |
-| ---- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| 1.1  | Monorepo (pnpm + Turborepo), shared packages, Docker infra (Postgres 18 + pgvector, Valkey, SeaweedFS), verify scripts                 | ✅ Done – commit `d1ad75c`                                           |
-| 1.2  | NestJS API skeleton, Prisma, `users` + `refresh_tokens` migration, `/api/v1/health`, validation, error format, logging, Swagger, tests | ✅ Done                                                              |
-| 1.3  | Auth: register, login, refresh, logout (Argon2id, JWT rotation), rate limits stored in Valkey + tests                                  | ⏭️ Next                                                              |
-| 1.4  | Next.js web app + login/register pages                                                                                                 | 🚧 App, navigation and 6 main screens done; login/register after 1.3 |
-| 1.5  | Expo Android skeleton + login on a physical phone                                                                                      | ⏳                                                                   |
-| 1.6  | GitHub Actions CI (lint, typecheck, test)                                                                                              | ⏳ Needs `workflow` scope on gh token                                |
+| Step | What                                                                                                                                   | Status                                |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| 1.1  | Monorepo (pnpm + Turborepo), shared packages, Docker infra (Postgres 18 + pgvector, Valkey, SeaweedFS), verify scripts                 | ✅ Done – commit `d1ad75c`            |
+| 1.2  | NestJS API skeleton, Prisma, `users` + `refresh_tokens` migration, `/api/v1/health`, validation, error format, logging, Swagger, tests | ✅ Done                               |
+| 1.3  | Auth: register, login, session refresh, logout (Argon2id, JWT + rotating refresh tokens), rate limits in Valkey, tests                 | ✅ Done                               |
+| 1.4  | Next.js web app, 6 main screens, login/register/profile                                                                                | ✅ Done                               |
+| 1.5  | Expo Android skeleton + login on a physical phone                                                                                      | ⏭️ Next                               |
+| 1.6  | GitHub Actions CI (lint, typecheck, test)                                                                                              | ⏳ Needs `workflow` scope on gh token |
 
 ## Decisions log
 
@@ -33,6 +33,13 @@ _Last updated: 2026-12-07_
 - [ADR-0001](adr/0001-phase1-foundation-choices.md): SeaweedFS instead of MinIO, PostgreSQL 18, TypeScript `~6.0.3`.
 - Prisma pinned to `7.10.1` (npm `latest` is an 8.0 release candidate). Own zod validation pipe, because `nestjs-zod` does not support NestJS 12 yet.
 - Web preview uses fictional titles and original SVG artwork (`apps/web/lib/sample-data.ts`). The player has no audio yet.
+
+## Known gaps
+
+- No "forgot password" or email verification yet: both need an email service.
+- No breached-password check yet (blueprint §12).
+- Sessions use cookies only. The Android app needs a token-based variant (step 1.5).
+- Watchlist and liked songs live in the browser, not in the account.
 
 ## Pending owner actions
 

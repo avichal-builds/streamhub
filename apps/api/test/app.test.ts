@@ -1,4 +1,5 @@
-import { Body, Controller, Get, type INestApplication, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -6,10 +7,12 @@ import { z } from 'zod';
 import { AppModule } from '../src/app.module.js';
 import { ZodValidationPipe } from '../src/common/zod-validation.pipe.js';
 import { configureApp } from '../src/configure-app.js';
+import { Public } from '../src/modules/auth/auth.decorators.js';
 import { StorageService } from '../src/infra/storage.service.js';
 
 const schema = z.object({ name: z.string().min(2) });
 
+@Public()
 @Controller('probe')
 class ProbeController {
   @Post()
@@ -24,7 +27,7 @@ class ProbeController {
 }
 
 describe('API', () => {
-  let app: INestApplication;
+  let app: NestExpressApplication;
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({

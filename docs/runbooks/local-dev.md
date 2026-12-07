@@ -53,7 +53,7 @@ pnpm --filter @streamhub/api dev
 pnpm --filter @streamhub/web dev     # http://localhost:4200
 ```
 
-The design preview uses sample data, so it runs without the API or Docker.
+Movies and music are sample data. Signing in needs the API running: the website forwards `/api/v1/*` to it (`API_INTERNAL_URL`, default `http://127.0.0.1:4100`). Open the site as `localhost`, the origin listed in `WEB_ORIGINS`.
 
 ## Services and ports (localhost only)
 
