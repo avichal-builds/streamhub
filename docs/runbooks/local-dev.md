@@ -47,6 +47,14 @@ pnpm --filter @streamhub/api dev
 - New migration after editing `apps/api/prisma/schema.prisma`: `pnpm --filter @streamhub/api db:migrate --name what_changed`
 - `pnpm test` needs the infrastructure running. It only uses the `streamhub_test` database.
 
+## Website
+
+```bash
+pnpm --filter @streamhub/web dev     # http://localhost:4200
+```
+
+The design preview uses sample data, so it runs without the API or Docker.
+
 ## Services and ports (localhost only)
 
 | Service                  | Host port | Memory limit | Notes                                                         |

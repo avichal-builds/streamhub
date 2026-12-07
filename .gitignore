@@ -49,3 +49,4 @@ __pycache__/
 
 # generated code
 **/generated/
+next-env.d.ts
