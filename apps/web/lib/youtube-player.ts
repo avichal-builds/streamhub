@@ -4,6 +4,9 @@ export interface YoutubePlayer {
   playVideoAt(index: number): void;
   nextVideo(): void;
   pauseVideo(): void;
+  seekTo(seconds: number, allowSeekAhead: boolean): void;
+  getCurrentTime(): number;
+  getDuration(): number;
   getPlayerState(): number;
   getPlaylist(): string[] | null;
   getPlaylistIndex(): number;

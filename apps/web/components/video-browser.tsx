@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useSections } from '@/lib/songs';
+import { ContinueWatching } from './continue-watching';
 import { MusicProblem } from './music-status';
 import { SearchBox } from './search-box';
 import { SongCard, songGrid, SongGridLoading } from './song-card';
@@ -52,6 +53,8 @@ export function VideoBrowser({ page }: { page: 'home' | 'movies' }) {
           </Link>
         ))}
       </nav>
+
+      {!picked && <ContinueWatching />}
 
       {isError ? (
         <MusicProblem retry={refetch} />

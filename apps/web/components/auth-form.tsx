@@ -5,12 +5,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ApiError, signIn, signUp, useSession } from '@/lib/session';
-import type { SceneArt } from '@/lib/types';
-import { Scene } from './scene';
+import { BayScene } from './bay-scene';
 
 type Field = 'displayName' | 'email' | 'password';
 
-export function AuthForm({ mode, art }: { mode: 'login' | 'register'; art: SceneArt }) {
+export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const registering = mode === 'register';
   const router = useRouter();
   const signedIn = useSession((s) => s.status === 'user');
@@ -81,7 +80,7 @@ export function AuthForm({ mode, art }: { mode: 'login' | 'register'; art: Scene
         autoCapitalize={name === 'displayName' ? 'words' : 'none'}
         aria-invalid={errors[name] ? true : undefined}
         aria-describedby={errors[name] || hint ? `${name}-note` : undefined}
-        className="h-13 w-full rounded-lg border border-[#6b6878] bg-raised px-4 text-lg aria-invalid:border-coral"
+        className="h-13 w-full rounded-lg border border-[#6b6878] bg-raised px-4 text-lg transition-[border-color,box-shadow] duration-200 focus:border-text focus:shadow-[0_0_0_4px_rgb(245_242_236/0.14)] focus:outline-none aria-invalid:border-coral"
       />
       {(errors[name] || hint) && (
         <p id={`${name}-note`} className={`mt-1.5 ${errors[name] ? 'text-coral' : 'text-muted'}`}>
@@ -92,12 +91,22 @@ export function AuthForm({ mode, art }: { mode: 'login' | 'register'; art: Scene
   );
 
   return (
-    <div className="grid lg:min-h-dvh lg:grid-cols-2">
-      <div className="gutter flex flex-col justify-center py-10 lg:py-16">
-        <div className="mx-auto w-full max-w-md">
+    <div className="relative lg:-mb-32 lg:flex lg:min-h-dvh lg:items-center">
+      <BayScene
+        time={registering ? 'sunset' : 'night'}
+        className="h-[38dvh] min-h-56 w-full lg:absolute lg:inset-0 lg:h-full"
+      />
+      <div className="gutter relative -mt-14 pb-10 lg:mt-0 lg:w-[38rem] lg:py-12 lg:pl-[clamp(2rem,5vw,6rem)]">
+        <div className="enter mx-auto w-full max-w-md lg:mx-0">
           <h1 className="display text-5xl">{registering ? 'Create your account' : 'Sign in'}</h1>
           {/* method=post keeps the password out of the address bar if JavaScript has not loaded. */}
-          <form ref={form} method="post" noValidate onSubmit={submit} className="mt-8 space-y-5">
+          <form
+            ref={form}
+            method="post"
+            noValidate
+            onSubmit={submit}
+            className="enter mt-8 space-y-5"
+          >
             {registering && field('displayName', 'Name', 'text', 'name')}
             {field('email', 'Email', 'email', 'email')}
             {field(
@@ -122,7 +131,7 @@ export function AuthForm({ mode, art }: { mode: 'login' | 'register'; art: Scene
             <button
               type="submit"
               aria-disabled={busy}
-              className="h-13 w-full rounded-full bg-text text-lg font-semibold text-ink hover:bg-white aria-disabled:opacity-60"
+              className="h-13 w-full rounded-full bg-text text-lg font-semibold text-ink transition-transform hover:bg-white active:scale-[0.98] aria-disabled:opacity-60"
             >
               {registering
                 ? busy
@@ -143,14 +152,6 @@ export function AuthForm({ mode, art }: { mode: 'login' | 'register'; art: Scene
             </Link>
           </p>
         </div>
-      </div>
-      <div className="relative hidden lg:block">
-        <Scene
-          kind={art.scene}
-          palette={art.palette}
-          shape="poster"
-          className="absolute inset-0 size-full"
-        />
       </div>
     </div>
   );

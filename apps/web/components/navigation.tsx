@@ -34,7 +34,9 @@ export function Navigation() {
   const path = usePathname();
   const guest = useSession((s) => s.status === 'guest');
   const isActive = (href: string) =>
-    href === '/' ? path === '/' || path === '/watch' : path.startsWith(href);
+    href === '/'
+      ? path === '/' || path === '/watch'
+      : path.startsWith(href) || (href === '/library' && path === '/history');
   return (
     <nav
       aria-label="Main"

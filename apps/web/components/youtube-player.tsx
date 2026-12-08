@@ -4,7 +4,9 @@ import { X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { recordProgress, resumeAt } from '@/lib/history';
 import { usePlayer } from '@/lib/player';
+import { trackProgress } from '@/lib/progress';
 import { useWatch } from '@/lib/watch';
 import {
   CUED,
@@ -86,6 +88,35 @@ function OpenPlayer() {
     const ids = queue.map((song) => song.id);
     player.loadPlaylist(ids, Math.max(0, ids.indexOf(useWatch.getState().currentId ?? '')));
   }, [player, queue]);
+
+  // Keeps the watch history, and continues films where they were left.
+  useEffect(() => {
+    if (!player) return;
+    const progress = trackProgress({
+      resumeAt,
+      seek: (seconds) => player.seekTo(seconds, true),
+      save: recordProgress,
+    });
+    const timer = setInterval(() => {
+      const state = player.getPlayerState();
+      const id = player.getPlaylist()?.[player.getPlaylistIndex()];
+      if (!id || ![PLAYING, PAUSED, ENDED].includes(state)) return;
+      progress.update({
+        id,
+        movie: useWatch.getState().queue.find((song) => song.id === id)?.kind === 'movie',
+        time: player.getCurrentTime(),
+        duration: player.getDuration(),
+        playing: state === PLAYING,
+      });
+    }, 1000);
+    const save = () => progress.flush();
+    addEventListener('pagehide', save);
+    return () => {
+      clearInterval(timer);
+      removeEventListener('pagehide', save);
+      save();
+    };
+  }, [player]);
 
   // Somebody picked another song from the queue.
   useEffect(() => {

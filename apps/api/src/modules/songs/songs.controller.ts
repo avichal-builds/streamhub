@@ -1,7 +1,12 @@
 import { Controller, Get, NotFoundException, Param, Query } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import type { Song, SongSearchResult, SongSection } from '@streamhub/shared';
+import {
+  type Song,
+  songIdSchema,
+  type SongSearchResult,
+  type SongSection,
+} from '@streamhub/shared';
 import { z } from 'zod';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { Public } from '../auth/auth.decorators.js';
@@ -9,12 +14,11 @@ import { SongsService } from './songs.service.js';
 
 const textSchema = z.string().trim().min(2).max(80);
 const typedSchema = z.string().trim().min(1).max(80);
-const idSchema = z.string().regex(/^[\w-]{11}$/);
 const idsSchema = z
   .string()
   .max(2400)
   .transform((value) => value.split(',').filter(Boolean))
-  .pipe(z.array(idSchema).max(200));
+  .pipe(z.array(songIdSchema).max(200));
 
 @ApiTags('songs')
 @Controller('songs')
@@ -80,7 +84,7 @@ export class SongsController {
   @ApiOperation({ summary: 'One song and what to play after it' })
   @ApiParam({ name: 'id', type: String })
   async one(
-    @Param('id', new ZodValidationPipe(idSchema)) id: string,
+    @Param('id', new ZodValidationPipe(songIdSchema)) id: string,
   ): Promise<{ song: Song; related: Song[] }> {
     const [song] = await this.songs.byIds([id]);
     if (!song) throw new NotFoundException('This song is not available');

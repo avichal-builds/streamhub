@@ -1,6 +1,6 @@
 import type { Song, SongSearchResult, SongSection } from '@streamhub/shared';
 import { useQuery } from '@tanstack/react-query';
-import { ApiError, restoreSession } from './session';
+import { ApiError, sendSignedIn } from './session';
 
 async function load<T>(path: string, signal?: AbortSignal): Promise<T> {
   const res = await fetch(`/api/v1/songs${path}`, { signal });
@@ -46,22 +46,21 @@ export const useSong = (id: string, enabled: boolean) =>
 export const useSongsById = (ids: string[]) =>
   useQuery({
     queryKey: ['songs', ids],
-    queryFn: ({ signal }) => load<{ songs: Song[] }>(`?ids=${ids.join(',')}`, signal),
-    select: (data) => data.songs,
+    queryFn: async ({ signal }) => {
+      // The API looks up at most 200 at a time.
+      const parts = Array.from({ length: Math.ceil(ids.length / 200) }, (_, i) =>
+        load<{ songs: Song[] }>(`?ids=${ids.slice(i * 200, (i + 1) * 200).join(',')}`, signal),
+      );
+      return (await Promise.all(parts)).flatMap((part) => part.songs);
+    },
     placeholderData: (previous) => previous,
     enabled: ids.length > 0,
   });
 
-/** Searches all of YouTube. Needs an account, so an expired session is renewed once. */
+/** Searches all of YouTube. Needs an account. */
 export async function searchYoutube(text: string): Promise<Song[]> {
-  const path = `/youtube-search?q=${encodeURIComponent(text)}`;
-  try {
-    return (await load<{ songs: Song[] }>(path)).songs;
-  } catch (error) {
-    if (!(error instanceof ApiError) || error.code !== 'UNAUTHORIZED') throw error;
-    await restoreSession();
-    return (await load<{ songs: Song[] }>(path)).songs;
-  }
+  const path = `/songs/youtube-search?q=${encodeURIComponent(text)}`;
+  return (await sendSignedIn<{ songs: Song[] }>('GET', path)).songs;
 }
 
 const compact = new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 });

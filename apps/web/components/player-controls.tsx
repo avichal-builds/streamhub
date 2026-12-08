@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import type { Track } from '@streamhub/shared';
 import type { CSSProperties } from 'react';
-import { useLibrary } from '@/lib/library';
+import { toggleTrack, useLibrary } from '@/lib/library';
 import { formatTime, useCurrentTrack, usePlayer } from '@/lib/player';
 
 const icon =
@@ -100,15 +100,14 @@ export function SeekBar() {
 }
 
 export function LikeButton({ track }: { track: Track }) {
-  const liked = useLibrary((s) => s.liked.some((t) => t.id === track.id));
-  const toggle = useLibrary((s) => s.toggleLiked);
+  const liked = useLibrary((s) => s.tracks.some((t) => t.id === track.id));
   return (
     <button
       type="button"
       className={icon}
       aria-label={`Like ${track.title}`}
       aria-pressed={liked}
-      onClick={() => toggle(track)}
+      onClick={() => toggleTrack(track)}
     >
       <Heart className="size-5" fill={liked ? 'currentColor' : 'none'} aria-hidden />
     </button>

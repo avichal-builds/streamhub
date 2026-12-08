@@ -39,6 +39,9 @@ model User {
   createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
   refreshTokens RefreshToken[]
+  likes         Like[]
+  playlists     Playlist[]
+  history       WatchHistory[]
 
   @@map("users")
 }
@@ -100,4 +103,54 @@ model YoutubeChannelSync {
   newestAt      DateTime? @map("newest_at") @db.Timestamptz(3)
 
   @@map("youtube_channel_syncs")
+}
+
+/// A liked YouTube video (id only) or indie track. Not linked to youtube_songs, whose rows come and go.
+model Like {
+  userId    String   @map("user_id") @db.Uuid
+  itemId    String   @map("item_id") @db.VarChar(64)
+  /// Set for indie tracks only: what the player needs to play it
+  track     Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, itemId])
+  @@map("likes")
+}
+
+model Playlist {
+  id        String         @id @default(uuid(7)) @db.Uuid
+  userId    String         @map("user_id") @db.Uuid
+  name      String         @db.VarChar(60)
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  songs     PlaylistSong[]
+
+  @@index([userId])
+  @@map("playlists")
+}
+
+model PlaylistSong {
+  playlistId String   @map("playlist_id") @db.Uuid
+  /// YouTube video id
+  songId     String   @map("song_id") @db.VarChar(16)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  playlist   Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+
+  @@id([playlistId, songId])
+  @@map("playlist_songs")
+}
+
+model WatchHistory {
+  userId    String   @map("user_id") @db.Uuid
+  /// YouTube video id
+  songId    String   @map("song_id") @db.VarChar(16)
+  /// Seconds into a film; 0 for songs and finished films
+  position  Int      @default(0)
+  watchedAt DateTime @default(now()) @map("watched_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, songId])
+  @@index([userId, watchedAt])
+  @@map("watch_history")
 }

@@ -9,7 +9,8 @@ interface WatchState {
   slot: HTMLElement | null;
   /** YouTube's player script could not load. */
   blocked: boolean;
-  start: (queue: Song[]) => void;
+  /** Starts with the first song unless told otherwise. */
+  start: (queue: Song[], id?: string) => void;
   play: (id: string) => void;
   close: () => void;
 }
@@ -20,7 +21,7 @@ export const useWatch = create<WatchState>((set) => ({
   currentId: null,
   slot: null,
   blocked: false,
-  start: (queue) => set({ queue, currentId: queue[0]?.id ?? null }),
+  start: (queue, id = queue[0]?.id) => set({ queue, currentId: id ?? null }),
   play: (currentId) => set({ currentId }),
   close: () => set({ queue: [], currentId: null }),
 }));

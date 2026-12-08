@@ -31,8 +31,10 @@ export default function PrivacyPage() {
       <p>
         If you create an account: your name, your email address and a scrambled (hashed) password.
         For each sign-in we also keep a session record. Sign-in uses two cookies that are needed for
-        it to work. Liked songs and movies stay in your browser. StreamHub itself shows no ads, and
-        does not sell your data.
+        it to work. Your likes, playlists and watch history (including where you stopped in a movie)
+        are saved in your account. You can clear the history at any time. Without an account, likes
+        stay in your browser, and move to your account when you sign in. StreamHub itself shows no
+        ads, and does not sell your data.
       </p>
       <h2 className={heading}>What you search</h2>
       <p>

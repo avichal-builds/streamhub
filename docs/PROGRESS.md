@@ -4,18 +4,18 @@ _Last updated: 2026-12-08_
 
 ## Current position
 
-**Steps 1.1 to 1.4 done. Bollywood songs, full Hindi films (YouTube) and indie music (Audius) play on the website. Next: save likes and playlists to the account, or Step 1.5 (Android app).**
+**Steps 1.1 to 1.4 done. Bollywood songs, full Hindi films (YouTube) and indie music (Audius) play on the website. Likes, playlists and watch history are saved to the account, and films continue where they were left. Next: Step 1.5 (Android app), web series, or going live.**
 
 ## Phase status
 
-| Phase                                  | Status                                                                                                        |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| 0 – Requirements & architecture        | ✅ Done ([blueprint](00-technical-blueprint.md), approved 2026-12-06)                                         |
-| 1 – Setup, DB, backend, frontend, auth | 🚧 In progress                                                                                                |
-| 2 – Web and mobile UI                  | 🚧 Web done with real content; mobile app not started                                                         |
-| 3 – Music                              | 🚧 Audius catalogue, search and web player done; playlists, own uploads and Android background playback to do |
-| 4 – Movies                             | 🚧 Full Hindi films from official YouTube channels; series and own uploads to do                              |
-| 5 – 10                                 | ⏳ Not started                                                                                                |
+| Phase                                  | Status                                                                                             |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| 0 – Requirements & architecture        | ✅ Done ([blueprint](00-technical-blueprint.md), approved 2026-12-06)                              |
+| 1 – Setup, DB, backend, frontend, auth | 🚧 In progress                                                                                     |
+| 2 – Web and mobile UI                  | 🚧 Web done with real content; mobile app not started                                              |
+| 3 – Music                              | 🚧 Audius catalogue, search and web player done; own uploads and Android background playback to do |
+| 4 – Movies                             | 🚧 Full Hindi films from official YouTube channels; series and own uploads to do                   |
+| 5 – 10                                 | ⏳ Not started                                                                                     |
 
 ## Phase 1 steps
 
@@ -42,7 +42,8 @@ _Last updated: 2026-12-08_
 - No "forgot password" or email verification yet: both need an email service.
 - No breached-password check yet (blueprint §12).
 - Sessions use cookies only. The Android app needs a token-based variant (step 1.5).
-- Liked songs and movies live in the browser, not in the account.
+- Guests' likes live in the browser until they sign in. Playlists need an account and hold YouTube videos only, not indie tracks.
+- Watch history needs an account and covers YouTube videos only, not indie tracks.
 
 ## Pending owner actions
 

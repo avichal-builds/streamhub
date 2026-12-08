@@ -1,14 +1,13 @@
 'use client';
 
-import { Heart } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect } from 'react';
 import { SongRow } from '@/components/song-card';
-import { useLibrary } from '@/lib/library';
 import { ApiError } from '@/lib/session';
 import { formatAge, formatViews, useSong } from '@/lib/songs';
 import { useWatch } from '@/lib/watch';
+import { SaveButtons } from './save-buttons';
 
 /** Shows `?v=` and what comes after it. The player itself lives in YoutubePlayer. */
 export function WatchView() {
@@ -81,7 +80,7 @@ export function WatchView() {
                   <br />
                   {formatViews(song.views)}, {formatAge(song.publishedAt)}
                 </p>
-                <SaveSong id={song.id} />
+                <SaveButtons id={song.id} />
               </div>
             </>
           )}
@@ -101,21 +100,5 @@ export function WatchView() {
         </section>
       )}
     </div>
-  );
-}
-
-function SaveSong({ id }: { id: string }) {
-  const saved = useLibrary((s) => s.songs.includes(id));
-  const toggle = useLibrary((s) => s.toggleSong);
-  return (
-    <button
-      type="button"
-      aria-pressed={saved}
-      onClick={() => toggle(id)}
-      className="flex h-11 items-center gap-2 rounded-full bg-raised px-5 font-semibold hover:bg-lifted aria-pressed:text-coral"
-    >
-      <Heart className="size-5" fill={saved ? 'currentColor' : 'none'} aria-hidden />
-      Like
-    </button>
   );
 }

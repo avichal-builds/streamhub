@@ -24,13 +24,15 @@ export class ApiError extends Error {
 
 const UNREACHABLE = 'Can’t reach StreamHub right now. Try again in a moment.';
 
-async function post<T>(path: string, body: object = {}): Promise<T> {
+async function send<T>(method: string, path: string, body?: object): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`/api/v1/auth/${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+    res = await fetch(`/api/v1${path}`, {
+      method,
+      // Lets a small save finish while the page closes.
+      keepalive: method === 'PUT',
+      headers: body && { 'Content-Type': 'application/json' },
+      body: body && JSON.stringify(body),
     });
   } catch {
     throw new ApiError(UNREACHABLE, 'UNREACHABLE');
@@ -47,6 +49,19 @@ async function post<T>(path: string, body: object = {}): Promise<T> {
     error.code,
     Object.fromEntries(details.map((d) => [d.path, d.message]).reverse()),
   );
+}
+
+const post = <T>(path: string, body: object = {}) => send<T>('POST', `/auth/${path}`, body);
+
+/** A request that needs an account. An expired session is renewed once. */
+export async function sendSignedIn<T>(method: string, path: string, body?: object): Promise<T> {
+  try {
+    return await send<T>(method, path, body);
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.code !== 'UNAUTHORIZED') throw error;
+    await restoreSession();
+    return send<T>(method, path, body);
+  }
 }
 
 const apply = (user: SessionUser | null) =>

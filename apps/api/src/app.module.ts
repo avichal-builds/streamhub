@@ -12,6 +12,8 @@ import { ValkeyService } from './infra/valkey.service.js';
 import { AuthGuard } from './modules/auth/auth.guard.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { HistoryModule } from './modules/history/history.module.js';
+import { LibraryModule } from './modules/library/library.module.js';
 import { MusicModule } from './modules/music/music.module.js';
 import { SongsModule } from './modules/songs/songs.module.js';
 
@@ -47,6 +49,8 @@ import { SongsModule } from './modules/songs/songs.module.js';
     }),
     AuthModule,
     HealthModule,
+    HistoryModule,
+    LibraryModule,
     MusicModule,
     SongsModule,
   ],
