@@ -130,6 +130,17 @@ describe('songs', () => {
     expect(sections.map((s: { key: string }) => s.key)).toEqual(['popular', 'new', 'classic']);
   });
 
+  it('suggests names while typing', async () => {
+    const tags = ['Arijit Singh Songs', 'tum hi ho'];
+    await sync.save(['1', '2', '3'].map((n) => row(`aaaaaaaaaa${n}`, { tags })));
+    await sync.refreshTerms();
+    const terms = async (q: string) => (await get(`/suggest?q=${q}`).expect(200)).body.terms;
+    expect(await terms('A')).toEqual(['arijit singh']);
+    expect(await terms('sing')).toEqual(['arijit singh']);
+    expect(await terms('arjit%20sing')).toEqual(['arijit singh']);
+    expect(await terms('%25')).toEqual([]);
+  });
+
   it('returns one song with related ones, and 404 for unknown ids', async () => {
     await sync.save([row('aaaaaaaaaa1'), row('aaaaaaaaaa2')]);
     const res = await get('/aaaaaaaaaa1').expect(200);

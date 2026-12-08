@@ -59,6 +59,8 @@ Everything needs the API running, and music and movies also need internet: the w
 
 Put a free YouTube Data API v3 key in `.env` as `YOUTUBE_API_KEY`. The API fills the catalogue by itself while it runs and continues after a restart. "Sync paused … quota" in the log means the daily limit is used up; it resets at midnight Pacific time and the sync goes on by itself.
 
+Search suggestions come from the `search_terms` materialized view, which the API rebuilds after a sync (twice a day at most).
+
 ## Services and ports (localhost only)
 
 | Service                  | Host port | Memory limit | Notes                                                         |

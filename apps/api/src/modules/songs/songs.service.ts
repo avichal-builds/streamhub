@@ -94,6 +94,22 @@ export function toPrefixQuery(text: string): string | null {
   return words.length ? `${words.join(' & ')}:*` : null;
 }
 
+const SUGGESTIONS = 8;
+/** Common tags that are not worth suggesting. */
+const DULL_TERMS = [
+  'trending',
+  'trend',
+  'tips',
+  'top',
+  'title',
+  'singh',
+  'love',
+  'hindi',
+  'bollywood',
+  'goldmines',
+  'goldmines gaane sune ansune',
+];
+
 type SectionPlan = [key: string, title: string, load: () => Promise<Song[]>];
 
 @Injectable()
@@ -140,6 +156,29 @@ export class SongsService {
       return run(plain);
     }
     return run(name);
+  }
+
+  /** Names that start with the text, then names containing it, then similar spellings. */
+  async suggest(text: string): Promise<string[]> {
+    const typed = text.toLowerCase().replace(/\s+/g, ' ');
+    const like = typed.replace(/[\\%_]/g, '\\$&');
+    const terms = new Set<string>();
+    const add = async (match: Prisma.Sql, order = Prisma.sql`score DESC`) => {
+      if (terms.size >= SUGGESTIONS) return;
+      const rows = await this.prisma.$queryRaw<{ term: string }[]>`
+        SELECT term FROM search_terms
+        WHERE ${match} AND term NOT IN (${Prisma.join(DULL_TERMS)}) ORDER BY ${order} LIMIT ${SUGGESTIONS}`;
+      for (const { term } of rows) if (terms.size < SUGGESTIONS) terms.add(term);
+    };
+    await add(Prisma.sql`term LIKE ${`${like}%`}`);
+    if (typed.length >= 3) await add(Prisma.sql`term LIKE ${`% ${like}%`}`);
+    if (typed.length >= 4 && terms.size < 3) {
+      await add(
+        Prisma.sql`term % ${typed}`,
+        Prisma.sql`round(similarity(term, ${typed})::numeric, 1) DESC, score DESC`,
+      );
+    }
+    return [...terms];
   }
 
   private async hasTitle(text: string): Promise<boolean> {

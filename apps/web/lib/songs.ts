@@ -25,6 +25,16 @@ export const useSongSearch = (text: string) =>
     enabled: text.length >= 2,
   });
 
+export const useSuggestions = (text: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ['suggest', text],
+    queryFn: ({ signal }) =>
+      load<{ terms: string[] }>(`/suggest?q=${encodeURIComponent(text)}`, signal),
+    select: (data) => data.terms,
+    placeholderData: (previous) => previous,
+    enabled: enabled && text !== '',
+  });
+
 export const useSong = (id: string, enabled: boolean) =>
   useQuery({
     queryKey: ['song', id],

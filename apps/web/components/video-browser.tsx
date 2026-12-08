@@ -1,11 +1,11 @@
 'use client';
 
-import { Search } from 'lucide-react';
-import Form from 'next/form';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
 import { useSections } from '@/lib/songs';
 import { MusicProblem } from './music-status';
+import { SearchBox } from './search-box';
 import { SongCard, songGrid, SongGridLoading } from './song-card';
 
 const PER_SECTION = 8;
@@ -15,27 +15,16 @@ const chip =
 /** All sections of a page, or a single one when `?show=` names it. */
 export function VideoBrowser({ page }: { page: 'home' | 'movies' }) {
   const path = page === 'home' ? '/' : '/movies';
+  const router = useRouter();
+  const [query, setQuery] = useState('');
+  const search = (text: string) => router.push(`/search?q=${encodeURIComponent(text)}`);
   const { data: sections, isError, refetch } = useSections(page);
   const wanted = useSearchParams().get('show');
   const picked = sections?.find((section) => section.key === wanted);
   const shown = picked ? [picked] : sections;
   return (
     <>
-      <Form action="/search" role="search" className="relative mx-auto max-w-2xl">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-5 size-5 -translate-y-1/2 text-muted"
-          aria-hidden
-        />
-        <input
-          name="q"
-          type="text"
-          inputMode="search"
-          required
-          placeholder="Search songs, movies, singers or actors"
-          aria-label="Search songs, movies, singers or actors"
-          className="h-13 w-full rounded-full bg-raised pr-5 pl-13 text-lg placeholder:text-muted"
-        />
-      </Form>
+      <SearchBox value={query} onChange={setQuery} onSearch={search} />
 
       <nav
         aria-label="Category"

@@ -19,6 +19,7 @@ const FULL_EVERY = 20 * DAY;
 /** Whatever the full passes did not reach is looked up again at this age. */
 const REFRESH_AFTER = 25 * DAY;
 const NEWEST_EVERY = 6 * HOUR;
+const TERMS_EVERY = 12 * HOUR;
 const TICK = 10 * 60_000;
 
 /**
@@ -32,6 +33,8 @@ export class YoutubeSyncService implements OnApplicationBootstrap, OnModuleDestr
   private stopped = false;
   private running = false;
   private pausedUntil = 0;
+  private termsChanged = false;
+  private termsAt = 0;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -64,17 +67,41 @@ export class YoutubeSyncService implements OnApplicationBootstrap, OnModuleDestr
     this.running = true;
     try {
       const expired = new Date(Date.now() - MAX_AGE_MS);
-      await this.prisma.youtubeSong.deleteMany({ where: { refreshedAt: { lt: expired } } });
+      const { count } = await this.prisma.youtubeSong.deleteMany({
+        where: { refreshedAt: { lt: expired } },
+      });
+      if (count) this.termsChanged = true;
       if (this.youtube.enabled && Date.now() >= this.pausedUntil) {
-        while (!this.stopped && ((await this.refreshOldest()) || (await this.step())));
+        while (!this.stopped && ((await this.refreshOldest()) || (await this.step()))) {
+          this.termsChanged = true;
+        }
       }
     } catch (error) {
       if (this.stopped) return;
       if (error instanceof YoutubeError && error.outOfQuota) this.pausedUntil = Date.now() + HOUR;
       this.logger.warn(`Sync paused: ${error instanceof Error ? error.message : error}`);
     } finally {
+      await this.updateTerms();
       this.running = false;
     }
+  }
+
+  /** Rebuilds the search suggestions. Takes up to half a minute, so twice a day at most. */
+  private async updateTerms(): Promise<void> {
+    if (this.stopped || !this.termsChanged || Date.now() - this.termsAt < TERMS_EVERY) return;
+    try {
+      await this.refreshTerms();
+      this.termsChanged = false;
+      this.termsAt = Date.now();
+    } catch (error) {
+      this.logger.warn(
+        `Suggestions not updated: ${error instanceof Error ? error.message : error}`,
+      );
+    }
+  }
+
+  async refreshTerms(): Promise<void> {
+    await this.prisma.$executeRaw`REFRESH MATERIALIZED VIEW CONCURRENTLY search_terms`;
   }
 
   /** Renews the oldest songs by id. Returns false when none are due. */

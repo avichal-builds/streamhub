@@ -1,11 +1,11 @@
 'use client';
 
 import type { Song } from '@streamhub/shared';
-import { Search, X } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { TrackList } from '@/components/cards';
 import { MusicProblem, TrackListLoading } from '@/components/music-status';
+import { SearchBox } from '@/components/search-box';
 import { SongCard, songGrid, SongGridLoading } from '@/components/song-card';
 import { YoutubeNote } from '@/components/youtube-note';
 import { useTrackSearch } from '@/lib/music';
@@ -110,33 +110,7 @@ export function SearchView() {
   return (
     <div className="gutter pt-5 md:pt-7">
       <h1 className="sr-only">Search</h1>
-      <div className="relative mx-auto max-w-2xl">
-        <Search
-          className="pointer-events-none absolute top-1/2 left-5 size-5 -translate-y-1/2 text-muted"
-          aria-hidden
-        />
-        <input
-          ref={input}
-          type="text"
-          inputMode="search"
-          maxLength={80}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search songs, movies, singers or actors"
-          aria-label="Search songs, movies, singers or actors"
-          className="h-13 w-full rounded-full bg-raised pr-14 pl-13 text-lg placeholder:text-muted"
-        />
-        {query && (
-          <button
-            type="button"
-            onClick={() => pick('')}
-            aria-label="Clear search"
-            className="absolute top-1 right-1 grid size-11 place-items-center rounded-full hover:bg-lifted"
-          >
-            <X className="size-5" aria-hidden />
-          </button>
-        )}
-      </div>
+      <SearchBox ref={input} value={query} onChange={setQuery} onSearch={pick} />
       <p role="status" className="sr-only">
         {done && `${movies.length} movies, ${songs.length} songs, ${tracks.length} indie tracks`}
       </p>

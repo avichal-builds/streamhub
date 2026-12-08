@@ -8,6 +8,7 @@ import { Public } from '../auth/auth.decorators.js';
 import { SongsService } from './songs.service.js';
 
 const textSchema = z.string().trim().min(2).max(80);
+const typedSchema = z.string().trim().min(1).max(80);
 const idSchema = z.string().regex(/^[\w-]{11}$/);
 const idsSchema = z
   .string()
@@ -40,6 +41,17 @@ export class SongsController {
   @ApiQuery({ name: 'q', type: String })
   search(@Query('q', new ZodValidationPipe(textSchema)) q: string): Promise<SongSearchResult> {
     return this.songs.search(q);
+  }
+
+  @Public()
+  @Get('suggest')
+  @Throttle({ default: { limit: 300, ttl: 60_000 } }) // Runs while typing
+  @ApiOperation({ summary: 'Search suggestions for half-typed text' })
+  @ApiQuery({ name: 'q', type: String })
+  async suggest(
+    @Query('q', new ZodValidationPipe(typedSchema)) q: string,
+  ): Promise<{ terms: string[] }> {
+    return { terms: await this.songs.suggest(q) };
   }
 
   // Signed-in users only: the whole site shares 100 of these a day.
