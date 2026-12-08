@@ -83,7 +83,7 @@ export function stripFiller(text: string): string {
 
 const toSong = (row: SongRow): Song => ({
   ...row,
-  kind: row.kind === 'movie' ? 'movie' : 'song',
+  kind: row.kind as Song['kind'],
   views: Number(row.views),
   publishedAt: row.publishedAt.toISOString(),
 });
@@ -110,6 +110,7 @@ const DULL_TERMS = [
   'goldmines gaane sune ansune',
 ];
 
+type Videos = Omit<SongSearchResult, 'shows'>;
 type SectionPlan = [key: string, title: string, load: () => Promise<Song[]>];
 
 @Injectable()
@@ -141,9 +142,9 @@ export class SongsService {
     ]);
   }
 
-  async search(text: string): Promise<SongSearchResult> {
+  async search(text: string): Promise<Videos> {
     const name = stripFiller(text);
-    const run = async (words: string): Promise<SongSearchResult> => {
+    const run = async (words: string): Promise<Videos> => {
       const [songs, movies] = await Promise.all([
         this.find(words, 'song', 60),
         this.find(words, 'movie', 40),

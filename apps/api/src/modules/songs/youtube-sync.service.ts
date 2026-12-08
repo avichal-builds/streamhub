@@ -8,6 +8,8 @@ import {
 import { ENV, type Env } from '../../config/env.js';
 import type { YoutubeSongCreateManyInput } from '../../generated/prisma/models.js';
 import { PrismaService } from '../../infra/prisma.service.js';
+import { SHOWS } from './shows.catalogue.js';
+import { inWatchingOrder } from './shows.order.js';
 import { LABEL_CHANNELS } from './youtube.channels.js';
 import { YoutubeClient, YoutubeError } from './youtube.client.js';
 
@@ -18,6 +20,7 @@ export const MAX_AGE_MS = 29 * DAY;
 const FULL_EVERY = 20 * DAY;
 /** Whatever the full passes did not reach is looked up again at this age. */
 const REFRESH_AFTER = 25 * DAY;
+const SHOWS_EVERY = 10 * DAY;
 const NEWEST_EVERY = 6 * HOUR;
 const TERMS_EVERY = 12 * HOUR;
 const TICK = 10 * 60_000;
@@ -71,9 +74,13 @@ export class YoutubeSyncService implements OnApplicationBootstrap, OnModuleDestr
         where: { refreshedAt: { lt: expired } },
       });
       if (count) this.termsChanged = true;
+      const current = await this.prisma.showSync.findMany({ where: { syncedAt: { gt: expired } } });
+      await this.prisma.showEpisode.deleteMany({
+        where: { showKey: { notIn: current.map((show) => show.showKey) } },
+      });
       if (this.youtube.enabled && Date.now() >= this.pausedUntil) {
-        while (!this.stopped && ((await this.refreshOldest()) || (await this.step()))) {
-          this.termsChanged = true;
+        while (!this.stopped && (await this.next())) {
+          // Goes on until nothing is due.
         }
       }
     } catch (error) {
@@ -84,6 +91,68 @@ export class YoutubeSyncService implements OnApplicationBootstrap, OnModuleDestr
       await this.updateTerms();
       this.running = false;
     }
+  }
+
+  private async next(): Promise<boolean> {
+    if (await this.syncShow()) return true;
+    if (!(await this.refreshOldest()) && !(await this.step())) return false;
+    this.termsChanged = true;
+    return true;
+  }
+
+  /** Copies all episodes of the show that waited longest. Returns false when none are due. */
+  async syncShow(): Promise<boolean> {
+    const syncs = new Map(
+      (await this.prisma.showSync.findMany()).map((s) => [s.showKey, s.syncedAt.getTime()]),
+    );
+    const age = (key: string) => syncs.get(key) ?? 0;
+    const [show] = SHOWS.filter((s) => Date.now() - age(s.key) > SHOWS_EVERY).sort(
+      (a, b) => age(a.key) - age(b.key),
+    );
+    if (!show) return false;
+    const seasons = await Promise.all(show.playlists.map((id) => this.episodes(id)));
+    for (const season of seasons) {
+      for (let i = 0; i < season.length; i += 500) await this.save(season.slice(i, i + 500));
+    }
+    const syncedAt = new Date();
+    await this.prisma.$transaction([
+      this.prisma.showEpisode.deleteMany({ where: { showKey: show.key } }),
+      this.prisma.showEpisode.createMany({
+        data: seasons
+          .filter((season) => season.length > 0)
+          .flatMap((season, s) =>
+            season.map(({ id }, i) => ({
+              showKey: show.key,
+              season: s + 1,
+              position: i + 1,
+              songId: id,
+            })),
+          ),
+      }),
+      this.prisma.showSync.upsert({
+        where: { showKey: show.key },
+        create: { showKey: show.key, syncedAt },
+        update: { syncedAt },
+      }),
+    ]);
+    this.logger.log(`${show.title}: ${seasons.flat().length} episodes`);
+    return true;
+  }
+
+  private async episodes(playlistId: string): Promise<YoutubeSongCreateManyInput[]> {
+    const found = new Map<string, YoutubeSongCreateManyInput>();
+    let pageToken: string | null = null;
+    try {
+      do {
+        const page = await this.youtube.playlist(playlistId, pageToken);
+        for (const song of page.songs) if (song.kind === 'episode') found.set(song.id, song);
+        pageToken = page.nextPageToken;
+      } while (pageToken);
+    } catch (error) {
+      // The channel removed this playlist.
+      if (!(error instanceof YoutubeError) || error.status !== 404) throw error;
+    }
+    return inWatchingOrder([...found.values()]);
   }
 
   /** Rebuilds the search suggestions. Takes up to half a minute, so twice a day at most. */

@@ -3,7 +3,7 @@ import { type Moment, trackProgress } from './progress';
 
 const film = (time: number, change: Partial<Moment> = {}): Moment => ({
   id: 'film',
-  movie: true,
+  long: true,
   time,
   duration: 6000,
   playing: true,
@@ -61,7 +61,7 @@ describe('trackProgress', () => {
 
   it('saves songs once and never jumps in them', () => {
     const t = setup(100);
-    const song = { id: 'song', movie: false, duration: 200 };
+    const song = { id: 'song', long: false, duration: 200 };
     for (let s = 0; s < 60; s += 2) t.update(film(s, song), s * 1000);
     expect(t.seek).not.toHaveBeenCalled();
     expect(t.save.mock.calls).toEqual([['song', 0]]);

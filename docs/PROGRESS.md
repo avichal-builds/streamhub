@@ -4,18 +4,18 @@ _Last updated: 2026-12-08_
 
 ## Current position
 
-**Steps 1.1 to 1.4 done. Bollywood songs, full Hindi films (YouTube) and indie music (Audius) play on the website. Likes, playlists and watch history are saved to the account, and films continue where they were left. Next: Step 1.5 (Android app), web series, or going live.**
+**Steps 1.1 to 1.4 done. Bollywood songs, full Hindi films (YouTube) and indie music (Audius) play on the website. Likes, playlists and watch history are saved to the account, and films continue where they were left. Web series and TV serials have their own section. Next: going live, or Step 1.5 (Android app).**
 
 ## Phase status
 
-| Phase                                  | Status                                                                                             |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| 0 – Requirements & architecture        | ✅ Done ([blueprint](00-technical-blueprint.md), approved 2026-12-06)                              |
-| 1 – Setup, DB, backend, frontend, auth | 🚧 In progress                                                                                     |
-| 2 – Web and mobile UI                  | 🚧 Web done with real content; mobile app not started                                              |
-| 3 – Music                              | 🚧 Audius catalogue, search and web player done; own uploads and Android background playback to do |
-| 4 – Movies                             | 🚧 Full Hindi films from official YouTube channels; series and own uploads to do                   |
-| 5 – 10                                 | ⏳ Not started                                                                                     |
+| Phase                                  | Status                                                                                                 |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| 0 – Requirements & architecture        | ✅ Done ([blueprint](00-technical-blueprint.md), approved 2026-12-06)                                  |
+| 1 – Setup, DB, backend, frontend, auth | 🚧 In progress                                                                                         |
+| 2 – Web and mobile UI                  | 🚧 Web done with real content; mobile app not started                                                  |
+| 3 – Music                              | 🚧 Audius catalogue, search and web player done; own uploads and Android background playback to do     |
+| 4 – Movies                             | 🚧 Full Hindi films and 84 web series and TV serials from official YouTube channels; own uploads to do |
+| 5 – 10                                 | ⏳ Not started                                                                                         |
 
 ## Phase 1 steps
 

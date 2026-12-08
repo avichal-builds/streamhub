@@ -4,7 +4,7 @@ import { useHistory } from '@/lib/history';
 import { useSongsById } from '@/lib/songs';
 import { SongCard, songGrid } from './song-card';
 
-/** Films that were started and not finished. */
+/** Films and episodes that were started and not finished. */
 export function ContinueWatching() {
   const items = useHistory((s) => s.items);
   const ids = items

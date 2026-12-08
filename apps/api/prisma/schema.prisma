@@ -154,3 +154,23 @@ model WatchHistory {
   @@index([userId, watchedAt])
   @@map("watch_history")
 }
+
+/// Which videos make up a show, in watching order. Rebuilt from YouTube playlists; the 30-day rule applies.
+model ShowEpisode {
+  showKey  String @map("show_key") @db.VarChar(48)
+  season   Int
+  position Int
+  /// YouTube video id, with details in youtube_songs (kind "episode")
+  songId   String @map("song_id") @db.VarChar(16)
+
+  @@id([showKey, season, position])
+  @@index([songId])
+  @@map("show_episodes")
+}
+
+model ShowSync {
+  showKey  String   @id @map("show_key") @db.VarChar(48)
+  syncedAt DateTime @map("synced_at") @db.Timestamptz(3)
+
+  @@map("show_syncs")
+}

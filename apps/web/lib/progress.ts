@@ -1,6 +1,7 @@
 export interface Moment {
   id: string;
-  movie: boolean;
+  /** A film or an episode, not a song */
+  long: boolean;
   /** Seconds */
   time: number;
   duration: number;
@@ -37,7 +38,7 @@ export function trackProgress(actions: {
   };
 
   const update = (moment: Moment, now = Date.now()) => {
-    const { movie, time, duration, playing } = moment;
+    const { long, time, duration, playing } = moment;
     if (moment.id !== id) {
       flush(now);
       id = moment.id;
@@ -50,7 +51,7 @@ export function trackProgress(actions: {
       const at = actions.resumeAt(id);
       if (!playing || at === undefined) return;
       decided = true;
-      if (movie && at > 30 && time < at - 10) {
+      if (long && at > 30 && time < at - 10) {
         jump = { to: at, until: now + JUMP_WAIT };
         actions.seek(at);
         return;
@@ -61,7 +62,7 @@ export function trackProgress(actions: {
     jump = null;
     if (time < 5) return;
     const finished = duration > 0 && time > duration * 0.95;
-    position = movie && !finished ? Math.floor(time) : 0;
+    position = long && !finished ? Math.floor(time) : 0;
     if (!playing || saved === null || now - savedAt >= SAVE_EVERY) flush(now);
   };
 

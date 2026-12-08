@@ -24,7 +24,7 @@ export class ApiError extends Error {
 
 const UNREACHABLE = 'Can’t reach StreamHub right now. Try again in a moment.';
 
-async function send<T>(method: string, path: string, body?: object): Promise<T> {
+export async function send<T>(method: string, path: string, body?: object): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`/api/v1${path}`, {

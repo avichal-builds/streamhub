@@ -2,11 +2,13 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
+import { useShows } from '@/lib/shows';
 import { useSections } from '@/lib/songs';
 import { ContinueWatching } from './continue-watching';
 import { MusicProblem } from './music-status';
 import { SearchBox } from './search-box';
+import { ShowCard } from './show-card';
 import { SongCard, songGrid, SongGridLoading } from './song-card';
 
 const PER_SECTION = 8;
@@ -23,6 +25,7 @@ export function VideoBrowser({ page }: { page: 'home' | 'movies' }) {
   const wanted = useSearchParams().get('show');
   const picked = sections?.find((section) => section.key === wanted);
   const shown = picked ? [picked] : sections;
+  const shows = useShows().data?.flatMap((section) => section.shows.slice(0, 2)) ?? [];
   return (
     <>
       <SearchBox value={query} onChange={setQuery} onSearch={search} />
@@ -64,27 +67,50 @@ export function VideoBrowser({ page }: { page: 'home' | 'movies' }) {
         <p className="text-lg">Videos are being added. Check back in a few minutes.</p>
       ) : (
         shown.map(({ key, title, songs }) => (
-          <section key={key} className="mb-12">
-            <div className="mb-4 flex items-baseline justify-between gap-4">
-              <h2 className="text-2xl font-bold">{title}</h2>
-              {!picked && songs.length > PER_SECTION && (
-                <Link
-                  href={`${path}?show=${key}`}
-                  aria-label={`See all: ${title}`}
-                  className="text-muted underline-offset-4 hover:text-text hover:underline"
-                >
-                  See all
-                </Link>
-              )}
-            </div>
-            <ul className={songGrid}>
-              {(picked ? songs : songs.slice(0, PER_SECTION)).map((song) => (
-                <li key={song.id}>
-                  <SongCard song={song} />
-                </li>
-              ))}
-            </ul>
-          </section>
+          <Fragment key={key}>
+            <section className="mb-12">
+              <div className="mb-4 flex items-baseline justify-between gap-4">
+                <h2 className="text-2xl font-bold">{title}</h2>
+                {!picked && songs.length > PER_SECTION && (
+                  <Link
+                    href={`${path}?show=${key}`}
+                    aria-label={`See all: ${title}`}
+                    className="text-muted underline-offset-4 hover:text-text hover:underline"
+                  >
+                    See all
+                  </Link>
+                )}
+              </div>
+              <ul className={songGrid}>
+                {(picked ? songs : songs.slice(0, PER_SECTION)).map((song) => (
+                  <li key={song.id}>
+                    <SongCard song={song} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+            {page === 'home' && !picked && key === 'trending' && shows.length > 0 && (
+              <section className="mb-12">
+                <div className="mb-4 flex items-baseline justify-between gap-4">
+                  <h2 className="text-2xl font-bold">Web series and TV shows</h2>
+                  <Link
+                    href="/shows"
+                    aria-label="See all: Web series and TV shows"
+                    className="text-muted underline-offset-4 hover:text-text hover:underline"
+                  >
+                    See all
+                  </Link>
+                </div>
+                <ul className={songGrid}>
+                  {shows.slice(0, PER_SECTION).map((show) => (
+                    <li key={show.key}>
+                      <ShowCard show={show} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </Fragment>
         ))
       )}
     </>

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { TrackList } from '@/components/cards';
 import { MusicProblem, TrackListLoading } from '@/components/music-status';
 import { SearchBox } from '@/components/search-box';
+import { ShowCard } from '@/components/show-card';
 import { SongCard, songGrid, SongGridLoading } from '@/components/song-card';
 import { YoutubeNote } from '@/components/youtube-note';
 import { useTrackSearch } from '@/lib/music';
@@ -15,7 +16,7 @@ import { YoutubeSearch } from './youtube-search';
 const heading = 'mt-9 mb-4 text-2xl font-bold';
 const chip =
   'h-11 rounded-full bg-raised px-5 font-medium hover:bg-lifted aria-pressed:bg-text aria-pressed:text-ink';
-const FILTERS = ['All', 'Movies', 'Songs', 'Indie'] as const;
+const FILTERS = ['All', 'Shows', 'Movies', 'Songs', 'Indie'] as const;
 type Filter = (typeof FILTERS)[number];
 
 const IDEAS = {
@@ -64,11 +65,18 @@ export function SearchView() {
   const typing = settled !== text;
   const active = text.length >= 2;
   const movies = videos.data?.movies ?? [];
+  const series = videos.data?.shows ?? [];
   const songs = videos.data?.songs ?? [];
   const tracks = indie.data ?? [];
   const loading = typing || videos.isFetching;
   const done = active && !loading && !videos.isError && !indie.isFetching;
-  const counts = { All: 1, Movies: movies.length, Songs: songs.length, Indie: tracks.length };
+  const counts = {
+    All: 1,
+    Shows: series.length,
+    Movies: movies.length,
+    Songs: songs.length,
+    Indie: tracks.length,
+  };
   const moviesFirst =
     /movie|film|मूवी|फिल्म/i.test(text) ||
     !!movies[0]?.title.toLowerCase().includes(text.toLowerCase());
@@ -112,7 +120,8 @@ export function SearchView() {
       <h1 className="sr-only">Search</h1>
       <SearchBox ref={input} value={query} onChange={setQuery} onSearch={pick} />
       <p role="status" className="sr-only">
-        {done && `${movies.length} movies, ${songs.length} songs, ${tracks.length} indie tracks`}
+        {done &&
+          `${series.length} shows, ${movies.length} movies, ${songs.length} songs, ${tracks.length} indie tracks`}
       </p>
 
       {!text &&
@@ -154,10 +163,22 @@ export function SearchView() {
             </div>
           ) : (
             <>
-              {done && movies.length + songs.length + tracks.length === 0 && (
+              {done && series.length + movies.length + songs.length + tracks.length === 0 && (
                 <p className="mt-9 text-xl">
                   Nothing matches “{text}”. Try another spelling, or an actor or singer.
                 </p>
+              )}
+              {shows('Shows') && series.length > 0 && (
+                <section>
+                  <h2 className={heading}>Shows</h2>
+                  <ul className={songGrid}>
+                    {(filter === 'All' ? series.slice(0, 4) : series).map((show) => (
+                      <li key={show.key}>
+                        <ShowCard show={show} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
               )}
               {moviesFirst && results('Movies', movies, 4)}
               {results('Songs', songs, 12)}

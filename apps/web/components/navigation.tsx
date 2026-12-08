@@ -1,6 +1,6 @@
 'use client';
 
-import { Clapperboard, House, Library, Music2, Search, UserRound } from 'lucide-react';
+import { Clapperboard, House, Library, Music2, Search, Tv, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useSession } from '@/lib/session';
@@ -10,6 +10,7 @@ const items = [
   { href: '/search', label: 'Search', Icon: Search },
   { href: '/music', label: 'Indie', Icon: Music2 },
   { href: '/movies', label: 'Movies', Icon: Clapperboard },
+  { href: '/shows', label: 'Shows', Icon: Tv },
   { href: '/library', label: 'Library', Icon: Library },
   { href: '/profile', label: 'Profile', Icon: UserRound },
 ];
@@ -49,7 +50,7 @@ export function Navigation() {
         <Mark />
         StreamHub
       </Link>
-      <ul className="grid grid-cols-6 md:block md:space-y-1">
+      <ul className="grid grid-cols-7 md:block md:space-y-1">
         {items.map(({ href, label, Icon }) => (
           <li key={href}>
             <Link

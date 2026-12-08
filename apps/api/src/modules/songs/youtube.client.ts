@@ -1,7 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { Song } from '@streamhub/shared';
 import { z } from 'zod';
 import { ENV, type Env } from '../../config/env.js';
 import type { YoutubeSongCreateManyInput } from '../../generated/prisma/models.js';
+import { isShowChannel } from './shows.catalogue.js';
 import { isMovieChannel, isOfficial } from './youtube.channels.js';
 
 const API = 'https://www.googleapis.com/youtube/v3';
@@ -58,11 +60,17 @@ const NOT_A_MOVIE =
   /\b(juke ?box|songs?|hits|live|episodes?|ep ?\d+|scenes?|non ?stop|back to back|best of|collection|compilation|trailers?|interview|marathon|podcast|mahaepisode|serial|natak|movies)\b|जूकबॉक्स|एपिसोड/i;
 const SAYS_MOVIE = /\b(movie|film)\b|मूवी|फिल्म|फ़िल्म/i;
 
+const NOT_AN_EPISODE =
+  /\b(trailer|teaser|promo|behind the|making of|bloopers?|recap|sneak peek|songs?|juke ?box)\b/i;
+
 /**
  * Full films count only from rights holders: films uploaded by others are often pirated.
  * Film channels also post songs and scenes; those are left out.
  */
-function kindOf(title: string, channelId: string, seconds: number): 'song' | 'movie' | null {
+function kindOf(title: string, channelId: string, seconds: number): Song['kind'] | null {
+  if (isShowChannel(channelId) && seconds >= 8 * 60) {
+    return seconds <= 4 * 3600 && !NOT_AN_EPISODE.test(title) ? 'episode' : null;
+  }
   const fromMovieChannel = isMovieChannel(channelId);
   if (seconds >= 75 * 60 && seconds <= 4 * 3600) {
     const trusted = fromMovieChannel || (isOfficial(channelId) && SAYS_MOVIE.test(title));
@@ -122,10 +130,15 @@ export class YoutubeClient {
   }
 
   /** One page of a channel's uploads, newest first. */
-  async uploads(channelId: string, pageToken?: string | null) {
+  uploads(channelId: string, pageToken?: string | null) {
+    return this.playlist(channelId.replace(/^UC/, 'UU'), pageToken);
+  }
+
+  /** One page of a playlist, in its own order. */
+  async playlist(playlistId: string, pageToken?: string | null) {
     const body = await this.get('playlistItems', {
       part: 'contentDetails',
-      playlistId: channelId.replace(/^UC/, 'UU'),
+      playlistId,
       maxResults: PAGE,
       ...(pageToken ? { pageToken } : {}),
     });
@@ -136,7 +149,9 @@ export class YoutubeClient {
       })
       .parse(body);
     const ids = page.items.map((item) => item.contentDetails.videoId);
-    return { songs: await this.songs(ids), nextPageToken: page.nextPageToken ?? null };
+    const found = new Map((await this.songs(ids)).map((song) => [song.id, song]));
+    const songs = ids.flatMap((id) => found.get(id) ?? []);
+    return { songs, nextPageToken: page.nextPageToken ?? null };
   }
 
   async search(text: string): Promise<YoutubeSongCreateManyInput[]> {

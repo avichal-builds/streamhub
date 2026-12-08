@@ -15,7 +15,7 @@ export function WatchView() {
   const { queue, blocked, start, play } = useWatch();
   const index = queue.findIndex((song) => song.id === id);
   const song = queue[index];
-  const { data, error, refetch } = useSong(id, id !== '' && !song);
+  const { data, error, refetch } = useSong(id, id !== '' && (!song || song.kind === 'episode'));
 
   // A song from outside the queue starts a new one.
   useEffect(() => {
@@ -79,6 +79,18 @@ export function WatchView() {
                   <span className="font-semibold text-text">{song.channel}</span> on YouTube
                   <br />
                   {formatViews(song.views)}, {formatAge(song.publishedAt)}
+                  {data?.show && data.song.id === id && (
+                    <>
+                      <br />
+                      <Link
+                        href={`/shows/${data.show.key}`}
+                        prefetch={false}
+                        className="font-semibold text-text underline underline-offset-4"
+                      >
+                        All episodes of {data.show.title}
+                      </Link>
+                    </>
+                  )}
                 </p>
                 <SaveButtons id={song.id} />
               </div>

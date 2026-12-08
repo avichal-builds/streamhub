@@ -1,4 +1,4 @@
-import type { Song, SongSearchResult, SongSection } from '@streamhub/shared';
+import type { Show, Song, SongSearchResult, SongSection } from '@streamhub/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ApiError, sendSignedIn } from './session';
 
@@ -39,7 +39,7 @@ export const useSong = (id: string, enabled: boolean) =>
   useQuery({
     queryKey: ['song', id],
     queryFn: ({ signal }) =>
-      load<{ song: Song; related: Song[] }>(`/${encodeURIComponent(id)}`, signal),
+      load<{ song: Song; related: Song[]; show?: Show }>(`/${encodeURIComponent(id)}`, signal),
     enabled,
   });
 

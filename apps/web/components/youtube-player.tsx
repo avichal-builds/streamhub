@@ -89,7 +89,7 @@ function OpenPlayer() {
     player.loadPlaylist(ids, Math.max(0, ids.indexOf(useWatch.getState().currentId ?? '')));
   }, [player, queue]);
 
-  // Keeps the watch history, and continues films where they were left.
+  // Keeps the watch history, and continues films and episodes where they were left.
   useEffect(() => {
     if (!player) return;
     const progress = trackProgress({
@@ -103,7 +103,7 @@ function OpenPlayer() {
       if (!id || ![PLAYING, PAUSED, ENDED].includes(state)) return;
       progress.update({
         id,
-        movie: useWatch.getState().queue.find((song) => song.id === id)?.kind === 'movie',
+        long: useWatch.getState().queue.find((song) => song.id === id)?.kind !== 'song',
         time: player.getCurrentTime(),
         duration: player.getDuration(),
         playing: state === PLAYING,

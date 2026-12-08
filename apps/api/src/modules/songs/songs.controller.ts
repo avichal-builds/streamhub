@@ -2,6 +2,7 @@ import { Controller, Get, NotFoundException, Param, Query } from '@nestjs/common
 import { ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
+  type Show,
   type Song,
   songIdSchema,
   type SongSearchResult,
@@ -10,6 +11,7 @@ import {
 import { z } from 'zod';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { Public } from '../auth/auth.decorators.js';
+import { ShowsService } from './shows.service.js';
 import { SongsService } from './songs.service.js';
 
 const textSchema = z.string().trim().min(2).max(80);
@@ -23,7 +25,10 @@ const idsSchema = z
 @ApiTags('songs')
 @Controller('songs')
 export class SongsController {
-  constructor(private readonly songs: SongsService) {}
+  constructor(
+    private readonly songs: SongsService,
+    private readonly shows: ShowsService,
+  ) {}
 
   @Public()
   @Get('home')
@@ -43,8 +48,11 @@ export class SongsController {
   @Get('search')
   @ApiOperation({ summary: 'Search the label catalogue. Costs no YouTube quota' })
   @ApiQuery({ name: 'q', type: String })
-  search(@Query('q', new ZodValidationPipe(textSchema)) q: string): Promise<SongSearchResult> {
-    return this.songs.search(q);
+  async search(
+    @Query('q', new ZodValidationPipe(textSchema)) q: string,
+  ): Promise<SongSearchResult> {
+    const [videos, shows] = await Promise.all([this.songs.search(q), this.shows.search(q)]);
+    return { ...videos, shows };
   }
 
   @Public()
@@ -55,7 +63,9 @@ export class SongsController {
   async suggest(
     @Query('q', new ZodValidationPipe(typedSchema)) q: string,
   ): Promise<{ terms: string[] }> {
-    return { terms: await this.songs.suggest(q) };
+    const [terms, shows] = await Promise.all([this.songs.suggest(q), this.shows.search(q)]);
+    const names = q.length < 2 ? [] : shows.slice(0, 3).map((show) => show.title.toLowerCase());
+    return { terms: [...new Set([...names, ...terms])].slice(0, 8) };
   }
 
   // Signed-in users only: the whole site shares 100 of these a day.
@@ -85,9 +95,11 @@ export class SongsController {
   @ApiParam({ name: 'id', type: String })
   async one(
     @Param('id', new ZodValidationPipe(songIdSchema)) id: string,
-  ): Promise<{ song: Song; related: Song[] }> {
+  ): Promise<{ song: Song; related: Song[]; show?: Show }> {
     const [song] = await this.songs.byIds([id]);
     if (!song) throw new NotFoundException('This song is not available');
+    const series = song.kind === 'episode' ? await this.shows.after(id) : null;
+    if (series) return { song, related: series.next, show: series.show };
     return { song, related: await this.songs.related(id) };
   }
 }
