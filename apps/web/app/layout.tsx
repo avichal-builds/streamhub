@@ -8,6 +8,7 @@ import { PlayerAudio } from '@/components/player-audio';
 import { PlayerBar } from '@/components/player-bar';
 import { Startup } from '@/components/startup';
 import { Toast } from '@/components/toast';
+import { YoutubePlayer } from '@/components/youtube-player';
 
 export const metadata: Metadata = {
   title: { default: 'StreamHub', template: '%s · StreamHub' },
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <NowPlaying />
           <Toast />
           <PlayerAudio />
+          <YoutubePlayer />
         </Startup>
       </body>
     </html>

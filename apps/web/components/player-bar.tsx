@@ -2,13 +2,15 @@
 
 import { usePathname } from 'next/navigation';
 import { useCurrentTrack, usePlayer } from '@/lib/player';
+import { useMiniPlayer } from '@/lib/watch';
 import { Artwork } from './artwork';
 import { LikeButton, PlayPause, SeekBar, Transport, Volume } from './player-controls';
 
 export function PlayerBar() {
   const track = useCurrentTrack();
   // YouTube does not allow anything in front of its player, so the bar stays away from it.
-  const watching = usePathname() === '/watch';
+  const mini = useMiniPlayer();
+  const watching = usePathname() === '/watch' || mini;
   if (!track || watching) return null;
   return (
     <section

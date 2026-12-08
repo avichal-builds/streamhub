@@ -3,6 +3,8 @@ export interface YoutubePlayer {
   loadPlaylist(ids: string[], index?: number): void;
   playVideoAt(index: number): void;
   nextVideo(): void;
+  pauseVideo(): void;
+  getPlayerState(): number;
   getPlaylist(): string[] | null;
   getPlaylistIndex(): number;
   destroy(): void;
@@ -25,7 +27,10 @@ declare global {
   }
 }
 
+export const ENDED = 0;
 export const PLAYING = 1;
+export const PAUSED = 2;
+export const CUED = 5;
 let loading: Promise<YoutubeApi> | undefined;
 
 /** Loads YouTube's player script once, and only when somebody opens a song. */
