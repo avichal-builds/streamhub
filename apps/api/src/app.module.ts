@@ -30,7 +30,12 @@ import { SongsModule } from './modules/songs/songs.module.js';
             res.setHeader('x-request-id', id);
             return id;
           },
-          redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
+          redact: [
+            'req.headers["x-proxy-secret"]',
+            'req.headers.authorization',
+            'req.headers.cookie',
+            'res.headers["set-cookie"]',
+          ],
           transport:
             env.NODE_ENV === 'development'
               ? { target: 'pino-pretty', options: { singleLine: true } }

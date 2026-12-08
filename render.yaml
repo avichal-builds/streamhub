@@ -1,0 +1,22 @@
+# The API on Render's free plan. See docs/runbooks/live-free.md.
+services:
+  - type: web
+    name: streamhub-api
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: >-
+      npx -y pnpm@10.26.0 install --frozen-lockfile --prod=false --filter @streamhub/api... &&
+      npx -y pnpm@10.26.0 --filter @streamhub/api... build &&
+      npx -y pnpm@10.26.0 --filter @streamhub/api db:deploy
+    startCommand: node --max-old-space-size=384 apps/api/dist/main.js
+    healthCheckPath: /api/v1/health/live
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: API_HOST, value: 0.0.0.0 }
+      - { key: API_PORT, value: '10000' }
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: DATABASE_URL, sync: false }
+      - { key: PROXY_SECRET, sync: false }
+      - { key: WEB_ORIGINS, sync: false }
+      - { key: YOUTUBE_API_KEY, sync: false }

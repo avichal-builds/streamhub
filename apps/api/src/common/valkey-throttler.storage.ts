@@ -7,12 +7,12 @@ local hits = redis.call('INCR', KEYS[1])
 if hits == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end
 return { hits, redis.call('PTTL', KEYS[1]) }`;
 
-/** Rate-limit counters that survive restarts. Counts in memory while Valkey is unreachable. */
+/** Rate-limit counters that survive restarts. Counts in memory while Valkey is unreachable or turned off. */
 export class ValkeyThrottlerStorage implements ThrottlerStorage {
   private readonly fallback = new ThrottlerStorageService();
 
   constructor(
-    private readonly client: Redis,
+    private readonly client: Redis | null,
     private readonly prefix: string,
   ) {}
 
@@ -23,7 +23,7 @@ export class ValkeyThrottlerStorage implements ThrottlerStorage {
     blockDuration: number,
     name: string,
   ): ReturnType<ThrottlerStorage['increment']> {
-    if (this.client.status === 'ready') {
+    if (this.client?.status === 'ready') {
       try {
         const reply = await this.client.eval(HIT, 1, `${this.prefix}${name}:${key}`, ttl);
         const [totalHits, remaining] = reply as [number, number];

@@ -61,7 +61,7 @@ describe('library and history', () => {
   });
   beforeEach(async () => {
     await prisma.user.deleteMany();
-    const { client } = app.get(ValkeyService);
+    const client = app.get(ValkeyService).client!;
     const keys = await client.keys('throttle:test:*');
     if (keys.length) await client.del(keys);
     asha = await join('asha');

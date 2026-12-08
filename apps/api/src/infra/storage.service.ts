@@ -4,13 +4,15 @@ import { ENV, type Env } from '../config/env.js';
 
 @Injectable()
 export class StorageService implements OnModuleDestroy {
+  readonly enabled: boolean;
   readonly client: S3Client;
   private readonly buckets: string[];
 
   constructor(@Inject(ENV) env: Env) {
+    this.enabled = env.S3_ENDPOINT !== '';
     this.buckets = [env.S3_BUCKET_RAW, env.S3_BUCKET_MEDIA];
     this.client = new S3Client({
-      endpoint: env.S3_ENDPOINT,
+      endpoint: env.S3_ENDPOINT || undefined,
       region: env.S3_REGION,
       forcePathStyle: true,
       credentials: { accessKeyId: env.S3_ACCESS_KEY, secretAccessKey: env.S3_SECRET_KEY },

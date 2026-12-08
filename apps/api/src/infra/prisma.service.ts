@@ -11,7 +11,8 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
       adapter: new PrismaPg({
         connectionString: env.DATABASE_URL,
         max: 10,
-        connectionTimeoutMillis: 5000,
+        // A sleeping free database (Neon) needs a moment to wake up.
+        connectionTimeoutMillis: 15_000,
       }),
     });
   }

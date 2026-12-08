@@ -23,7 +23,7 @@ describe('auth', () => {
   });
   beforeEach(async () => {
     await prisma.user.deleteMany();
-    const { client } = app.get(ValkeyService);
+    const client = app.get(ValkeyService).client!;
     const keys = await client.keys('throttle:test:*');
     if (keys.length) await client.del(keys);
   });
@@ -128,7 +128,7 @@ describe('auth', () => {
   it('blocks the sixth sign-in attempt within a minute, counted in Valkey', async () => {
     for (let i = 0; i < 5; i++) await post('login', { ...asha, password: 'nope' }).expect(401);
     await post('login', asha).expect(429);
-    expect(await app.get(ValkeyService).client.keys('throttle:test:*')).not.toHaveLength(0);
+    expect(await app.get(ValkeyService).client!.keys('throttle:test:*')).not.toHaveLength(0);
   });
 
   it('refuses writes from other websites', async () => {

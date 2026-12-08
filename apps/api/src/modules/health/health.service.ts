@@ -3,7 +3,7 @@ import { PrismaService } from '../../infra/prisma.service.js';
 import { StorageService } from '../../infra/storage.service.js';
 import { ValkeyService } from '../../infra/valkey.service.js';
 
-export type CheckStatus = 'up' | 'down';
+export type CheckStatus = 'up' | 'down' | 'off';
 export interface HealthReport {
   status: 'ok' | 'degraded';
   checks: { database: CheckStatus; valkey: CheckStatus; storage: CheckStatus };
@@ -22,13 +22,16 @@ export class HealthService {
   ) {}
 
   async check(): Promise<HealthReport> {
+    const { client } = this.valkey;
     const [database, valkey, storage] = await Promise.all([
       this.run('database', () => this.prisma.$queryRaw`SELECT 1`),
-      this.run('valkey', () => this.valkey.client.ping()),
-      this.run('storage', (signal) => this.storage.checkBuckets(signal)),
+      client ? this.run('valkey', () => client.ping()) : ('off' as const),
+      this.storage.enabled
+        ? this.run('storage', (signal) => this.storage.checkBuckets(signal))
+        : ('off' as const),
     ]);
     const checks = { database, valkey, storage };
-    const healthy = Object.values(checks).every((status) => status === 'up');
+    const healthy = Object.values(checks).every((status) => status !== 'down');
     return { status: healthy ? 'ok' : 'degraded', checks };
   }
 

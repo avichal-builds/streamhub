@@ -4,7 +4,7 @@ _Last updated: 2026-12-08_
 
 ## Current position
 
-**Steps 1.1 to 1.4 done. Bollywood songs, full Hindi films (YouTube) and indie music (Audius) play on the website. Likes, playlists and watch history are saved to the account, and films continue where they were left. Web series and TV serials have their own section. Next: going live, or Step 1.5 (Android app).**
+**Steps 1.1 to 1.4 done. Bollywood songs, full Hindi films (YouTube) and indie music (Audius) play on the website. Likes, playlists and watch history are saved to the account, and films continue where they were left. Web series and TV serials have their own section. Next: going live on Vercel, Render and Neon, without a card ([runbook](runbooks/live-free.md); tested locally, accounts not created yet), then Step 1.5 (Android app).**
 
 ## Phase status
 
@@ -48,6 +48,7 @@ _Last updated: 2026-12-08_
 ## Pending owner actions
 
 - [ ] Optional: create a free Jamendo `client_id` at https://devportal.jamendo.com for more music (non-commercial use).
+- [ ] Create the Neon, Render and Vercel accounts (GitHub sign-in, no card).
 - [ ] Read the Audius API Terms before a public launch (see ADR-0002).
 - [ ] Grant the `workflow` scope (`gh auth refresh -h github.com -s workflow`) before step 1.6.
 

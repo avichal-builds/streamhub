@@ -2,6 +2,9 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
+/** Empty turns the service off (free hosting without Valkey or object storage). */
+const optionalUrl = z.union([z.literal(''), z.url()]).default('');
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   API_HOST: z.string().min(1).default('127.0.0.1'),
@@ -18,15 +21,16 @@ const envSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   JWT_SECRET: z.string().min(32),
   TRUST_PROXY: z.string().default(''),
+  PROXY_SECRET: z.union([z.literal(''), z.string().min(32)]).default(''),
   YOUTUBE_API_KEY: z.string().trim().default(''),
   DATABASE_URL: z.url(),
-  VALKEY_URL: z.url(),
-  S3_ENDPOINT: z.url(),
-  S3_REGION: z.string().min(1),
-  S3_ACCESS_KEY: z.string().min(1),
-  S3_SECRET_KEY: z.string().min(1),
-  S3_BUCKET_RAW: z.string().min(1),
-  S3_BUCKET_MEDIA: z.string().min(1),
+  VALKEY_URL: optionalUrl,
+  S3_ENDPOINT: optionalUrl,
+  S3_REGION: z.string().default('us-east-1'),
+  S3_ACCESS_KEY: z.string().default(''),
+  S3_SECRET_KEY: z.string().default(''),
+  S3_BUCKET_RAW: z.string().default(''),
+  S3_BUCKET_MEDIA: z.string().default(''),
 });
 
 export type Env = z.infer<typeof envSchema>;

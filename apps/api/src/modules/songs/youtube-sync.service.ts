@@ -33,6 +33,7 @@ const TICK = 10 * 60_000;
 export class YoutubeSyncService implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(YoutubeSyncService.name);
   private timer?: NodeJS.Timeout;
+  private first?: NodeJS.Timeout;
   private stopped = false;
   private running = false;
   private pausedUntil = 0;
@@ -49,12 +50,17 @@ export class YoutubeSyncService implements OnApplicationBootstrap, OnModuleDestr
     if (this.env.NODE_ENV === 'test') return;
     if (!this.youtube.enabled) this.logger.warn('YOUTUBE_API_KEY is empty: no songs are synced');
     this.timer = setInterval(() => void this.tick(), TICK);
-    void this.tick();
+    // Visitors who woke up a small server go first.
+    this.first = setTimeout(
+      () => void this.tick(),
+      this.env.NODE_ENV === 'production' ? 30_000 : 0,
+    );
   }
 
   onModuleDestroy(): void {
     this.stopped = true;
     clearInterval(this.timer);
+    clearTimeout(this.first);
   }
 
   async save(songs: YoutubeSongCreateManyInput[]): Promise<void> {
