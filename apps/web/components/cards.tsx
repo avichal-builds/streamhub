@@ -1,74 +1,12 @@
 'use client';
 
 import type { Track } from '@streamhub/shared';
-import { Check, Play, Plus } from 'lucide-react';
-import Link from 'next/link';
-import { useLibrary } from '@/lib/library';
+import { Play } from 'lucide-react';
 import { formatTime, useCurrentTrack, usePlayer } from '@/lib/player';
-import type { Title, Video } from '@/lib/types';
 import { Artwork } from './artwork';
 import { LikeButton } from './player-controls';
-import { Scene } from './scene';
-import { showToast } from './toast';
 
 const art = 'transition-transform duration-300 group-hover:scale-[1.04]';
-export const notYet = () => showToast('Video playback is not built yet');
-
-export function Poster({ title }: { title: Title }) {
-  const light = title.scene === 'paper';
-  return (
-    <Link href={`/title/${title.id}`} className="group block">
-      <span className="relative block aspect-2/3 overflow-hidden rounded-lg">
-        <Scene
-          kind={title.scene}
-          palette={title.palette}
-          shape="poster"
-          className={`size-full ${art}`}
-        />
-        <span
-          className="lettering absolute inset-x-0 bottom-0 px-3 pt-14 pb-3 text-[1.9rem]"
-          style={{
-            color: light ? title.palette.ink : '#fff',
-            backgroundImage: `linear-gradient(transparent, ${light ? title.palette.sky[2] : title.palette.ink} 75%)`,
-          }}
-        >
-          {title.name}
-        </span>
-      </span>
-      <span className="mt-2 block text-sm text-muted">
-        {title.genre} {title.kind.toLowerCase()}, {title.year}
-      </span>
-    </Link>
-  );
-}
-
-export function ResumeCard({
-  title,
-  note,
-  progress,
-}: {
-  title: Title;
-  note: string;
-  progress: number;
-}) {
-  return (
-    <Link href={`/title/${title.id}`} className="group block">
-      <span className="relative block aspect-video overflow-hidden rounded-lg">
-        <Scene
-          kind={title.scene}
-          palette={title.palette}
-          shape="wide"
-          className={`size-full ${art}`}
-        />
-        <span className="absolute inset-x-0 bottom-0 h-1.5 bg-black/60">
-          <span className="block h-full bg-play" style={{ width: `${progress * 100}%` }} />
-        </span>
-      </span>
-      <span className="mt-2 block truncate font-semibold">{title.name}</span>
-      <span className="block text-sm text-muted">{note}</span>
-    </Link>
-  );
-}
 
 /** Plays `tracks` as a queue, starting here. */
 export function TrackCard({ track, tracks }: { track: Track; tracks: Track[] }) {
@@ -88,26 +26,6 @@ export function TrackCard({ track, tracks }: { track: Track; tracks: Track[] }) 
       </span>
       <span className="mt-2 block truncate font-semibold">{track.title}</span>
       <span className="block truncate text-sm text-muted">{track.artist}</span>
-    </button>
-  );
-}
-
-export function VideoCard({ video }: { video: Video }) {
-  return (
-    <button type="button" onClick={notYet} className="group block w-full text-left">
-      <span className="relative block aspect-video overflow-hidden rounded-lg">
-        <Scene
-          kind={video.scene}
-          palette={video.palette}
-          shape="wide"
-          className={`size-full ${art}`}
-        />
-        <span className="absolute right-2 bottom-2 rounded bg-black/80 px-1.5 text-sm font-medium tabular-nums">
-          {video.length}
-        </span>
-      </span>
-      <span className="mt-2 block leading-snug font-semibold text-pretty">{video.name}</span>
-      <span className="block text-sm text-muted">{video.channel}</span>
     </button>
   );
 }
@@ -139,56 +57,5 @@ export function TrackList({ tracks }: { tracks: Track[] }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-export function WatchlistButton({ titleId }: { titleId: string }) {
-  const saved = useLibrary((s) => s.watchlist.includes(titleId));
-  const toggle = useLibrary((s) => s.toggleWatchlist);
-  const Icon = saved ? Check : Plus;
-  return (
-    <button
-      type="button"
-      aria-pressed={saved}
-      onClick={() => toggle(titleId)}
-      className="flex h-12 items-center gap-2 rounded-full bg-white/15 px-5 font-semibold hover:bg-white/25"
-    >
-      <Icon className="size-5" aria-hidden />
-      Watchlist
-    </button>
-  );
-}
-
-export function WatchButton({ label }: { label: string }) {
-  return (
-    <button
-      type="button"
-      onClick={notYet}
-      className="flex h-12 items-center gap-2 rounded-full bg-play px-6 font-semibold text-ink"
-    >
-      <Play className="size-5" fill="currentColor" aria-hidden />
-      {label}
-    </button>
-  );
-}
-
-export function EpisodeList({ title }: { title: Title }) {
-  return (
-    <ol>
-      {title.episodes?.map((episode, i) => (
-        <li key={episode.name} className="border-b border-line last:border-0">
-          <button
-            type="button"
-            onClick={notYet}
-            className="flex w-full items-center gap-4 py-4 text-left hover:text-coral"
-          >
-            <span className="w-6 text-xl text-muted tabular-nums">{i + 1}</span>
-            <span className="flex-1 text-lg font-semibold">{episode.name}</span>
-            <span className="text-muted">{episode.minutes} min</span>
-            <Play className="size-5" aria-hidden />
-          </button>
-        </li>
-      ))}
-    </ol>
   );
 }

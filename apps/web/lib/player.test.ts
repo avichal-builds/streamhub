@@ -1,7 +1,6 @@
 import type { Track } from '@streamhub/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { usePlayer } from './player';
-import { searchSamples } from './search';
+import { formatTime, usePlayer } from './player';
 
 const tracks = ['a', 'b', 'c', 'd'].map((id): Track => ({
   id,
@@ -64,9 +63,7 @@ describe('player', () => {
   });
 });
 
-describe('searchSamples', () => {
-  it('matches words in any field and nothing for an empty query', () => {
-    expect(searchSamples('THRILLER train').titles.map((t) => t.id)).toEqual(['monsoon-line']);
-    expect(Object.values(searchSamples('  ')).flat()).toEqual([]);
-  });
+it('formats song and film lengths', () => {
+  expect(formatTime(65)).toBe('1:05');
+  expect(formatTime(8585)).toBe('2:23:05');
 });

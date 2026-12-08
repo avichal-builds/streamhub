@@ -1,35 +1,15 @@
-import { Poster, ResumeCard, VideoCard } from '@/components/cards';
-import { Hero } from '@/components/hero';
-import { Shelf } from '@/components/shelf';
-import { TrackShelf } from '@/components/track-shelf';
-import { continueWatching, featuredIds, getTitle, titles, videos } from '@/lib/sample-data';
+import { Suspense } from 'react';
+import { VideoBrowser } from '@/components/video-browser';
+import { YoutubeNote } from '@/components/youtube-note';
 
 export default function HomePage() {
   return (
-    <>
-      <Hero titles={featuredIds.map(getTitle)} />
-      <Shelf title="Continue watching">
-        {continueWatching.map((item) => (
-          <li key={item.titleId} className="w-64 shrink-0 snap-start md:w-80">
-            <ResumeCard title={getTitle(item.titleId)} note={item.note} progress={item.progress} />
-          </li>
-        ))}
-      </Shelf>
-      <TrackShelf />
-      <Shelf title="Movies and series" href="/movies">
-        {titles.map((title) => (
-          <li key={title.id} className="w-40 shrink-0 snap-start md:w-52">
-            <Poster title={title} />
-          </li>
-        ))}
-      </Shelf>
-      <Shelf title="From creators">
-        {videos.map((video) => (
-          <li key={video.id} className="w-64 shrink-0 snap-start md:w-80">
-            <VideoCard video={video} />
-          </li>
-        ))}
-      </Shelf>
-    </>
+    <div className="gutter pt-5 md:pt-7">
+      <h1 className="sr-only">Bollywood songs and movies</h1>
+      <Suspense>
+        <VideoBrowser page="home" />
+      </Suspense>
+      <YoutubeNote />
+    </div>
   );
 }

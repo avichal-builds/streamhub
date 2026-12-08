@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { ProfileView } from './profile-view';
 
 export const metadata: Metadata = { title: 'Profile' };
@@ -9,8 +10,10 @@ export default function ProfilePage() {
       <h1 className="display text-5xl md:text-6xl">Profile</h1>
       <ProfileView />
       <p className="mt-14 max-w-[60ch] text-muted">
-        Your watchlist and liked songs are saved in this browser only for now. The movies, series
-        and creator videos are fictional samples.
+        Your liked songs and movies are saved in this browser only for now.{' '}
+        <Link href="/privacy" className="underline underline-offset-4">
+          Terms and privacy
+        </Link>
       </p>
     </div>
   );

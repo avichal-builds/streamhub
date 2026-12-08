@@ -1,12 +1,15 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { useCurrentTrack, usePlayer } from '@/lib/player';
 import { Artwork } from './artwork';
 import { LikeButton, PlayPause, SeekBar, Transport, Volume } from './player-controls';
 
 export function PlayerBar() {
   const track = useCurrentTrack();
-  if (!track) return null;
+  // YouTube does not allow anything in front of its player, so the bar stays away from it.
+  const watching = usePathname() === '/watch';
+  if (!track || watching) return null;
   return (
     <section
       aria-label="Player"

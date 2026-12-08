@@ -1,10 +1,10 @@
 # StreamHub – Progress Log
 
-_Last updated: 2026-12-07_
+_Last updated: 2026-12-08_
 
 ## Current position
 
-**Steps 1.1 to 1.4 done, and real music plays on the website (first part of Phase 3). Next: save liked songs and playlists to the account, or Step 1.5 (Android app).**
+**Steps 1.1 to 1.4 done. Bollywood songs, full Hindi films (YouTube) and indie music (Audius) play on the website. Next: save likes and playlists to the account, or Step 1.5 (Android app).**
 
 ## Phase status
 
@@ -12,9 +12,10 @@ _Last updated: 2026-12-07_
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | 0 – Requirements & architecture        | ✅ Done ([blueprint](00-technical-blueprint.md), approved 2026-12-06)                                         |
 | 1 – Setup, DB, backend, frontend, auth | 🚧 In progress                                                                                                |
-| 2 – Web and mobile UI                  | 🚧 Web design preview done with sample data; mobile app not started                                           |
+| 2 – Web and mobile UI                  | 🚧 Web done with real content; mobile app not started                                                         |
 | 3 – Music                              | 🚧 Audius catalogue, search and web player done; playlists, own uploads and Android background playback to do |
-| 4 – 10                                 | ⏳ Not started                                                                                                |
+| 4 – Movies                             | 🚧 Full Hindi films from official YouTube channels; series and own uploads to do                              |
+| 5 – 10                                 | ⏳ Not started                                                                                                |
 
 ## Phase 1 steps
 
@@ -33,15 +34,15 @@ _Last updated: 2026-12-07_
 - Repo public, MIT licence.
 - [ADR-0001](adr/0001-phase1-foundation-choices.md): SeaweedFS instead of MinIO, PostgreSQL 18, TypeScript `~6.0.3`.
 - Prisma pinned to `7.10.1` (npm `latest` is an 8.0 release candidate). Own zod validation pipe, because `nestjs-zod` does not support NestJS 12 yet.
-- Movies and videos on the website are fictional samples with original SVG artwork (`apps/web/lib/sample-data.ts`).
 - [ADR-0002](adr/0002-music-from-audius.md): music from Audius, verified artists only.
+- [ADR-0003](adr/0003-bollywood-from-youtube.md): Bollywood songs and films through the official YouTube API and player.
 
 ## Known gaps
 
 - No "forgot password" or email verification yet: both need an email service.
 - No breached-password check yet (blueprint §12).
 - Sessions use cookies only. The Android app needs a token-based variant (step 1.5).
-- Watchlist and liked songs live in the browser, not in the account.
+- Liked songs and movies live in the browser, not in the account.
 
 ## Pending owner actions
 

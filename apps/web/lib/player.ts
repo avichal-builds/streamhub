@@ -104,5 +104,12 @@ export const usePlayer = create<PlayerState>((set, get) => {
 
 export const useCurrentTrack = () => usePlayer((s) => s.queue[s.index]);
 
-export const formatTime = (seconds: number) =>
-  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+/** 65 → "1:05", 8585 → "2:23:05" */
+export function formatTime(seconds: number): string {
+  const two = (n: number) => String(Math.floor(n)).padStart(2, '0');
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  return hours
+    ? `${hours}:${two(minutes)}:${two(seconds % 60)}`
+    : `${minutes}:${two(seconds % 60)}`;
+}

@@ -13,7 +13,9 @@ for b in "${BUCKETS[@]}"; do
   if grep -qw "$b" <<<"$existing"; then
     echo "bucket ok:      $b"
   else
-    echo "s3.bucket.create -name $b" | "${COMPOSE[@]}" exec -T storage weed shell -master=storage:9333 >/dev/null
-    echo "bucket created: $b"
+    # Right after a restart the list can still be empty, so "already exists" is fine here.
+    out=$(echo "s3.bucket.create -name $b" | "${COMPOSE[@]}" exec -T storage weed shell -master=storage:9333 2>&1) ||
+      grep -q "already exists" <<<"$out" || { echo "$out" >&2; exit 1; }
+    echo "bucket ready:   $b"
   fi
 done

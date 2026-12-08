@@ -8,7 +8,7 @@ import { useSession } from '@/lib/session';
 const items = [
   { href: '/', label: 'Home', Icon: House },
   { href: '/search', label: 'Search', Icon: Search },
-  { href: '/music', label: 'Music', Icon: Music2 },
+  { href: '/music', label: 'Indie', Icon: Music2 },
   { href: '/movies', label: 'Movies', Icon: Clapperboard },
   { href: '/library', label: 'Library', Icon: Library },
   { href: '/profile', label: 'Profile', Icon: UserRound },
@@ -34,9 +34,7 @@ export function Navigation() {
   const path = usePathname();
   const guest = useSession((s) => s.status === 'guest');
   const isActive = (href: string) =>
-    href === '/'
-      ? path === '/'
-      : path.startsWith(href) || (href === '/movies' && path.startsWith('/title'));
+    href === '/' ? path === '/' || path === '/watch' : path.startsWith(href);
   return (
     <nav
       aria-label="Main"

@@ -1,0 +1,163 @@
+import {
+  Inject,
+  Injectable,
+  Logger,
+  type OnApplicationBootstrap,
+  type OnModuleDestroy,
+} from '@nestjs/common';
+import { ENV, type Env } from '../../config/env.js';
+import type { YoutubeSongCreateManyInput } from '../../generated/prisma/models.js';
+import { PrismaService } from '../../infra/prisma.service.js';
+import { LABEL_CHANNELS } from './youtube.channels.js';
+import { YoutubeClient, YoutubeError } from './youtube.client.js';
+
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+/** YouTube API data may be kept for 30 days at most. */
+export const MAX_AGE_MS = 29 * DAY;
+const FULL_EVERY = 20 * DAY;
+/** Whatever the full passes did not reach is looked up again at this age. */
+const REFRESH_AFTER = 25 * DAY;
+const NEWEST_EVERY = 6 * HOUR;
+const TICK = 10 * 60_000;
+
+/**
+ * Copies the upload lists of the label channels into our database, so searching costs no quota.
+ * A full pass over all channels uses roughly 5,000 to 6,000 of the 10,000 free daily units.
+ */
+@Injectable()
+export class YoutubeSyncService implements OnApplicationBootstrap, OnModuleDestroy {
+  private readonly logger = new Logger(YoutubeSyncService.name);
+  private timer?: NodeJS.Timeout;
+  private stopped = false;
+  private running = false;
+  private pausedUntil = 0;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly youtube: YoutubeClient,
+    @Inject(ENV) private readonly env: Env,
+  ) {}
+
+  onApplicationBootstrap(): void {
+    if (this.env.NODE_ENV === 'test') return;
+    if (!this.youtube.enabled) this.logger.warn('YOUTUBE_API_KEY is empty: no songs are synced');
+    this.timer = setInterval(() => void this.tick(), TICK);
+    void this.tick();
+  }
+
+  onModuleDestroy(): void {
+    this.stopped = true;
+    clearInterval(this.timer);
+  }
+
+  async save(songs: YoutubeSongCreateManyInput[]): Promise<void> {
+    if (!songs.length) return;
+    await this.prisma.$transaction([
+      this.prisma.youtubeSong.deleteMany({ where: { id: { in: songs.map((s) => s.id) } } }),
+      this.prisma.youtubeSong.createMany({ data: songs, skipDuplicates: true }),
+    ]);
+  }
+
+  private async tick(): Promise<void> {
+    if (this.running) return;
+    this.running = true;
+    try {
+      const expired = new Date(Date.now() - MAX_AGE_MS);
+      await this.prisma.youtubeSong.deleteMany({ where: { refreshedAt: { lt: expired } } });
+      if (this.youtube.enabled && Date.now() >= this.pausedUntil) {
+        while (!this.stopped && ((await this.refreshOldest()) || (await this.step())));
+      }
+    } catch (error) {
+      if (this.stopped) return;
+      if (error instanceof YoutubeError && error.outOfQuota) this.pausedUntil = Date.now() + HOUR;
+      this.logger.warn(`Sync paused: ${error instanceof Error ? error.message : error}`);
+    } finally {
+      this.running = false;
+    }
+  }
+
+  /** Renews the oldest songs by id. Returns false when none are due. */
+  async refreshOldest(): Promise<boolean> {
+    const due = await this.prisma.youtubeSong.findMany({
+      where: { refreshedAt: { lt: new Date(Date.now() - REFRESH_AFTER) } },
+      orderBy: { refreshedAt: 'asc' },
+      select: { id: true },
+      take: 50,
+    });
+    if (!due.length) return false;
+    const ids = due.map((song) => song.id);
+    const songs = await this.youtube.songs(ids);
+    const found = new Set(songs.map((song) => song.id));
+    const gone = ids.filter((id) => !found.has(id));
+    await this.prisma.youtubeSong.deleteMany({ where: { id: { in: gone } } });
+    await this.save(songs);
+    return true;
+  }
+
+  /** Fetches one page for the channel that needs it most. Returns false when all are up to date. */
+  async step(): Promise<boolean> {
+    const now = Date.now();
+    const saved = new Map(
+      (await this.prisma.youtubeChannelSync.findMany()).map((s) => [s.channelId, s]),
+    );
+    const states = LABEL_CHANNELS.map((channel) => ({ channel, sync: saved.get(channel.id) }));
+    const older = (date: Date | null | undefined, age: number) =>
+      !date || now - date.getTime() > age;
+
+    const stale = states.find((s) => older(s.sync?.newestAt, NEWEST_EVERY));
+    if (stale) {
+      const { songs } = await this.youtube.uploads(stale.channel.id);
+      await this.save(songs);
+      await this.update(stale.channel.id, { newestAt: new Date() });
+      return true;
+    }
+
+    // Take turns, so every label has songs early on.
+    const [next] = states
+      .filter((s) => s.sync?.nextPageToken || older(s.sync?.fullSyncedAt, FULL_EVERY))
+      .sort((a, b) => (a.sync?.pagesDone ?? 0) - (b.sync?.pagesDone ?? 0));
+    if (!next) return false;
+
+    const { channel, sync } = next;
+    let page;
+    try {
+      page = await this.youtube.uploads(channel.id, sync?.nextPageToken);
+    } catch (error) {
+      // An expired page token would fail forever, so start this channel again next time.
+      if (error instanceof YoutubeError && error.status === 400 && sync?.nextPageToken) {
+        await this.update(channel.id, { nextPageToken: null, pagesDone: 0 });
+      }
+      throw error;
+    }
+    await this.save(page.songs);
+    const pagesDone = (sync?.pagesDone ?? 0) + 1;
+    if (page.nextPageToken && pagesDone < channel.maxPages) {
+      await this.update(channel.id, { nextPageToken: page.nextPageToken, pagesDone });
+    } else {
+      this.logger.log(`${channel.name}: all ${pagesDone} pages copied`);
+      await this.update(channel.id, {
+        nextPageToken: null,
+        pagesDone: 0,
+        fullSyncedAt: new Date(),
+      });
+    }
+    return true;
+  }
+
+  private update(
+    channelId: string,
+    data: {
+      nextPageToken?: string | null;
+      pagesDone?: number;
+      fullSyncedAt?: Date;
+      newestAt?: Date;
+    },
+  ) {
+    return this.prisma.youtubeChannelSync.upsert({
+      where: { channelId },
+      create: { channelId, ...data },
+      update: data,
+    });
+  }
+}

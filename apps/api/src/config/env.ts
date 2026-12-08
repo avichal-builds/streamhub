@@ -18,6 +18,7 @@ const envSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   JWT_SECRET: z.string().min(32),
   TRUST_PROXY: z.string().default(''),
+  YOUTUBE_API_KEY: z.string().trim().default(''),
   DATABASE_URL: z.url(),
   VALKEY_URL: z.url(),
   S3_ENDPOINT: z.url(),

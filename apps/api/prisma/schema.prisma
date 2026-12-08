@@ -60,3 +60,44 @@ model RefreshToken {
   @@index([expiresAt])
   @@map("refresh_tokens")
 }
+
+/// Songs and full films on YouTube. YouTube's policies allow API data to be kept for 30 days only,
+/// so rows are refreshed before then and deleted otherwise (see YoutubeSyncService).
+model YoutubeSong {
+  id             String   @id @db.VarChar(16)
+  /// "song" or "movie"
+  kind           String   @default("song") @db.VarChar(8)
+  channelId      String   @map("channel_id") @db.VarChar(32)
+  channel        String
+  /// From one of the label channels we follow, not from a live search
+  official       Boolean
+  title          String
+  tags           String[]
+  /// Title, tags and the start of the description. Has a full-text index (see migration).
+  searchText     String   @map("search_text")
+  seconds        Int
+  views          BigInt
+  thumbnail      String
+  thumbnailLarge String?  @map("thumbnail_large")
+  publishedAt    DateTime @map("published_at") @db.Timestamptz(3)
+  refreshedAt    DateTime @default(now()) @map("refreshed_at") @db.Timestamptz(3)
+
+  @@index([title(ops: raw("gin_trgm_ops"))], type: Gin)
+  @@index([publishedAt])
+  @@index([kind, views])
+  @@index([channelId])
+  @@index([refreshedAt])
+  @@map("youtube_songs")
+}
+
+/// How far the copy of each label channel's upload list has got.
+model YoutubeChannelSync {
+  channelId     String    @id @map("channel_id") @db.VarChar(32)
+  /// Set while a full pass is under way, so a restart continues where it stopped
+  nextPageToken String?   @map("next_page_token")
+  pagesDone     Int       @default(0) @map("pages_done")
+  fullSyncedAt  DateTime? @map("full_synced_at") @db.Timestamptz(3)
+  newestAt      DateTime? @map("newest_at") @db.Timestamptz(3)
+
+  @@map("youtube_channel_syncs")
+}

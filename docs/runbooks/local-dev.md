@@ -53,7 +53,11 @@ pnpm --filter @streamhub/api dev
 pnpm --filter @streamhub/web dev     # http://localhost:4200
 ```
 
-Movies and videos are sample data. Music and signing in need the API running (music also needs internet): the website forwards `/api/v1/*` to it (`API_INTERNAL_URL`, default `http://127.0.0.1:4100`). Open the site as `localhost`, the origin listed in `WEB_ORIGINS`.
+Everything needs the API running, and music and movies also need internet: the website forwards `/api/v1/*` to it (`API_INTERNAL_URL`, default `http://127.0.0.1:4100`). Open the site as `localhost`, the origin listed in `WEB_ORIGINS`.
+
+## YouTube catalogue
+
+Put a free YouTube Data API v3 key in `.env` as `YOUTUBE_API_KEY`. The API fills the catalogue by itself while it runs and continues after a restart. "Sync paused … quota" in the log means the daily limit is used up; it resets at midnight Pacific time and the sync goes on by itself.
 
 ## Services and ports (localhost only)
 

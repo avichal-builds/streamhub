@@ -1,149 +1,208 @@
 'use client';
 
+import type { Song } from '@streamhub/shared';
 import { Search, X } from 'lucide-react';
-import { MUSIC_GENRES } from '@streamhub/shared';
-import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Poster, TrackList, VideoCard } from '@/components/cards';
+import { TrackList } from '@/components/cards';
 import { MusicProblem, TrackListLoading } from '@/components/music-status';
-import { Pattern } from '@/components/pattern';
-import { Scene } from '@/components/scene';
+import { SongCard, songGrid, SongGridLoading } from '@/components/song-card';
+import { YoutubeNote } from '@/components/youtube-note';
 import { useTrackSearch } from '@/lib/music';
-import { titles } from '@/lib/sample-data';
-import { searchSamples } from '@/lib/search';
+import { useSongSearch } from '@/lib/songs';
+import { YoutubeSearch } from './youtube-search';
 
-const grid = 'grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6';
-const heading = 'mt-10 mb-4 text-2xl font-bold';
+const heading = 'mt-9 mb-4 text-2xl font-bold';
+const chip =
+  'h-11 rounded-full bg-raised px-5 font-medium hover:bg-lifted aria-pressed:bg-text aria-pressed:text-ink';
+const FILTERS = ['All', 'Movies', 'Songs', 'Indie'] as const;
+type Filter = (typeof FILTERS)[number];
+
+const IDEAS = {
+  Singers: [
+    'Arijit Singh',
+    'Kishore Kumar',
+    'Lata Mangeshkar',
+    'Kumar Sanu',
+    'Alka Yagnik',
+    'Shreya Ghoshal',
+    'Sonu Nigam',
+    'Badshah',
+  ],
+  Actors: [
+    'Amitabh Bachchan',
+    'Akshay Kumar',
+    'Ajay Devgn',
+    'Govinda',
+    'Sunny Deol',
+    'Allu Arjun',
+    'Madhuri Dixit',
+    'Mithun Chakraborty',
+  ],
+};
 
 export function SearchView() {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(useSearchParams().get('q') ?? '');
+  const [filter, setFilter] = useState<Filter>('All');
   const input = useRef<HTMLInputElement>(null);
   const text = query.trim();
-  // Songs come from the network, so wait until typing pauses.
-  const [settled, setSettled] = useState('');
+
+  // Results come from the network, so wait until typing pauses.
+  const [settled, setSettled] = useState(text);
   useEffect(() => {
-    const timer = setTimeout(() => setSettled(text), 300);
+    const timer = setTimeout(() => {
+      setSettled(text);
+      // Keeps the search when coming back from a video.
+      const url = text ? `/search?q=${encodeURIComponent(text)}` : '/search';
+      if (window.location.pathname === '/search') window.history.replaceState(null, '', url);
+    }, 300);
     return () => clearTimeout(timer);
   }, [text]);
-  const songs = useTrackSearch(settled);
-  const found = searchSamples(text);
-  const total = found.titles.length + found.videos.length + (songs.data?.length ?? 0);
-  const searching = text.length >= 2 && (settled !== text || songs.isFetching);
-  const done = text !== '' && !searching && !songs.isError;
+
+  const videos = useSongSearch(settled);
+  const indie = useTrackSearch(settled);
+  const typing = settled !== text;
+  const active = text.length >= 2;
+  const movies = videos.data?.movies ?? [];
+  const songs = videos.data?.songs ?? [];
+  const tracks = indie.data ?? [];
+  const loading = typing || videos.isFetching;
+  const done = active && !loading && !videos.isError && !indie.isFetching;
+  const counts = { All: 1, Movies: movies.length, Songs: songs.length, Indie: tracks.length };
+  const moviesFirst =
+    /movie|film|मूवी|फिल्म/i.test(text) ||
+    !!movies[0]?.title.toLowerCase().includes(text.toLowerCase());
+  const shows = (part: Filter) => filter === 'All' || filter === part;
 
   const pick = (value: string) => {
     setQuery(value);
+    setFilter('All');
     input.current?.focus();
   };
-  const tile = 'relative h-28 w-full overflow-hidden rounded-lg text-left';
-  const tileName =
-    'absolute inset-0 flex items-end bg-linear-to-t from-black/75 to-black/5 p-3 text-xl leading-tight font-bold';
+
+  const results = (name: 'Movies' | 'Songs', items: Song[], preview: number) =>
+    shows(name) &&
+    items.length > 0 && (
+      <section>
+        <div className="mt-9 mb-4 flex items-baseline justify-between gap-4">
+          <h2 className="text-2xl font-bold">{name}</h2>
+          {filter === 'All' && items.length > preview && (
+            <button
+              type="button"
+              onClick={() => setFilter(name)}
+              aria-label={`See all ${name.toLowerCase()}`}
+              className="text-muted underline-offset-4 hover:text-text hover:underline"
+            >
+              See all
+            </button>
+          )}
+        </div>
+        <ul className={songGrid}>
+          {(filter === 'All' ? items.slice(0, preview) : items).map((item) => (
+            <li key={item.id}>
+              <SongCard song={item} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
 
   return (
-    <div className="gutter pt-8 md:pt-12">
+    <div className="gutter pt-5 md:pt-7">
       <h1 className="sr-only">Search</h1>
-      <div className="relative max-w-3xl">
+      <div className="relative mx-auto max-w-2xl">
         <Search
-          className="pointer-events-none absolute top-1/2 left-5 size-6 -translate-y-1/2 text-muted"
+          className="pointer-events-none absolute top-1/2 left-5 size-5 -translate-y-1/2 text-muted"
           aria-hidden
         />
         <input
           ref={input}
           type="text"
           inputMode="search"
+          maxLength={80}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Songs, movies, creators"
-          aria-label="Search songs, movies and creators"
-          className="h-16 w-full rounded-full bg-raised pr-14 pl-14 text-xl placeholder:text-muted"
+          placeholder="Search songs, movies, singers or actors"
+          aria-label="Search songs, movies, singers or actors"
+          className="h-13 w-full rounded-full bg-raised pr-14 pl-13 text-lg placeholder:text-muted"
         />
         {query && (
           <button
             type="button"
             onClick={() => pick('')}
             aria-label="Clear search"
-            className="absolute top-2.5 right-2.5 grid size-11 place-items-center rounded-full hover:bg-lifted"
+            className="absolute top-1 right-1 grid size-11 place-items-center rounded-full hover:bg-lifted"
           >
             <X className="size-5" aria-hidden />
           </button>
         )}
       </div>
       <p role="status" className="sr-only">
-        {done && `${total} results`}
+        {done && `${movies.length} movies, ${songs.length} songs, ${tracks.length} indie tracks`}
       </p>
 
-      {!text && (
-        <>
-          <h2 className={heading}>Watch by genre</h2>
-          <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            {titles
-              .filter((t, i) => titles.findIndex((other) => other.genre === t.genre) === i)
-              .map((t) => (
-                <li key={t.id}>
-                  <button type="button" className={tile} onClick={() => pick(t.genre)}>
-                    <Scene kind={t.scene} palette={t.palette} shape="wide" className="size-full" />
-                    <span className={tileName}>{t.genre}</span>
-                  </button>
-                </li>
+      {!text &&
+        Object.entries(IDEAS).map(([title, names]) => (
+          <section key={title}>
+            <h2 className={heading}>{title}</h2>
+            <div className="flex flex-wrap gap-2">
+              {names.map((name) => (
+                <button key={name} type="button" className={chip} onClick={() => pick(name)}>
+                  {name}
+                </button>
               ))}
-          </ul>
-          <h2 className={heading}>Listen by genre</h2>
-          <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
-            {MUSIC_GENRES.map((genre, i) => (
-              <li key={genre}>
-                <Link
-                  href={`/music?genre=${encodeURIComponent(genre)}`}
-                  className={`block ${tile}`}
-                >
-                  <Pattern seed={i} className="absolute top-1/2 w-full -translate-y-1/2" />
-                  <span className={tileName}>{genre}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+            </div>
+          </section>
+        ))}
 
-      {done && total === 0 && (
-        <p className="mt-10 text-xl">
-          Nothing matches “{text}”. Try an artist, or a genre like thriller.
-        </p>
-      )}
-      {found.titles.length > 0 && (
-        <section>
-          <h2 className={heading}>Movies and series</h2>
-          <ul className={grid}>
-            {found.titles.map((t) => (
-              <li key={t.id}>
-                <Poster title={t} />
-              </li>
+      {active && (
+        <>
+          <div role="group" aria-label="Show" className="mt-5 flex flex-wrap gap-2">
+            {FILTERS.filter((f) => counts[f] > 0 || f === filter).map((f) => (
+              <button
+                key={f}
+                type="button"
+                aria-pressed={f === filter}
+                onClick={() => setFilter(f)}
+                className={chip}
+              >
+                {f}
+              </button>
             ))}
-          </ul>
-        </section>
-      )}
-      {text.length >= 2 && (searching || songs.isError || !!songs.data?.length) && (
-        <section>
-          <h2 className={heading}>Songs</h2>
-          {searching ? (
-            <TrackListLoading />
-          ) : songs.isError ? (
-            <MusicProblem retry={songs.refetch} />
+          </div>
+          {loading ? (
+            <div className="mt-9">
+              <SongGridLoading />
+            </div>
+          ) : videos.isError ? (
+            <div className="mt-9">
+              <MusicProblem retry={videos.refetch} />
+            </div>
           ) : (
-            <TrackList tracks={songs.data ?? []} />
+            <>
+              {done && movies.length + songs.length + tracks.length === 0 && (
+                <p className="mt-9 text-xl">
+                  Nothing matches “{text}”. Try another spelling, or an actor or singer.
+                </p>
+              )}
+              {moviesFirst && results('Movies', movies, 4)}
+              {results('Songs', songs, 12)}
+              {!moviesFirst && results('Movies', movies, 4)}
+              {shows('Songs') && <YoutubeSearch key={settled} text={settled} />}
+              {shows('Indie') && (indie.isFetching || tracks.length > 0) && (
+                <section>
+                  <h2 className={heading}>Indie music on Audius</h2>
+                  {indie.isFetching ? (
+                    <TrackListLoading />
+                  ) : (
+                    <TrackList tracks={filter === 'All' ? tracks.slice(0, 5) : tracks} />
+                  )}
+                </section>
+              )}
+            </>
           )}
-        </section>
-      )}
-      {found.videos.length > 0 && (
-        <section>
-          <h2 className={heading}>Videos</h2>
-          <ul className="grid gap-x-4 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
-            {found.videos.map((v) => (
-              <li key={v.id}>
-                <VideoCard video={v} />
-              </li>
-            ))}
-          </ul>
-        </section>
+          <YoutubeNote />
+        </>
       )}
     </div>
   );

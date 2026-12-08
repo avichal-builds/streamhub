@@ -13,6 +13,7 @@ import { AuthGuard } from './modules/auth/auth.guard.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { MusicModule } from './modules/music/music.module.js';
+import { SongsModule } from './modules/songs/songs.module.js';
 
 @Module({
   imports: [
@@ -47,6 +48,7 @@ import { MusicModule } from './modules/music/music.module.js';
     AuthModule,
     HealthModule,
     MusicModule,
+    SongsModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: ErrorFilter },

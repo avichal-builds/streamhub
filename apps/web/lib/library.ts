@@ -3,23 +3,25 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 interface LibraryState {
-  watchlist: string[];
   liked: Track[];
-  toggleWatchlist: (titleId: string) => void;
+  /** Songs and films on YouTube. Ids only: YouTube does not allow keeping its titles and pictures for long. */
+  songs: string[];
   toggleLiked: (track: Track) => void;
+  toggleSong: (id: string) => void;
 }
 
 /** Saved in this browser only, not in the account yet. Rehydrated after mount (see Startup). */
 export const useLibrary = create<LibraryState>()(
   persist(
     (set) => ({
-      watchlist: [],
       liked: [],
-      toggleWatchlist: (id) =>
+      songs: [],
+      toggleSong: (id) =>
         set((s) => ({
-          watchlist: s.watchlist.includes(id)
-            ? s.watchlist.filter((x) => x !== id)
-            : [id, ...s.watchlist],
+          // The API looks up at most 200 at a time.
+          songs: s.songs.includes(id)
+            ? s.songs.filter((x) => x !== id)
+            : [id, ...s.songs].slice(0, 200),
         })),
       toggleLiked: (track) =>
         set((s) => ({

@@ -2,12 +2,12 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { MusicBrowser } from './music-browser';
 
-export const metadata: Metadata = { title: 'Music' };
+export const metadata: Metadata = { title: 'Indie music' };
 
 export default function MusicPage() {
   return (
     <div className="gutter pt-8 md:pt-12">
-      <h1 className="display text-5xl md:text-6xl">Music</h1>
+      <h1 className="display text-5xl md:text-6xl">Indie music</h1>
       <Suspense>
         <MusicBrowser />
       </Suspense>

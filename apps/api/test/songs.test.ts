@@ -1,0 +1,175 @@
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppModule } from '../src/app.module.js';
+import { configureApp } from '../src/configure-app.js';
+import { PrismaService } from '../src/infra/prisma.service.js';
+import { stripFiller, toPrefixQuery } from '../src/modules/songs/songs.service.js';
+import { LABEL_CHANNELS } from '../src/modules/songs/youtube.channels.js';
+import { parseDuration, toSongRow, YoutubeClient } from '../src/modules/songs/youtube.client.js';
+import { YoutubeSyncService } from '../src/modules/songs/youtube-sync.service.js';
+
+const DAY = 86_400_000;
+const label = LABEL_CHANNELS[0]!;
+const video = {
+  id: 'aaaaaaaaaa1',
+  snippet: {
+    title: 'Tum Hi Ho Full Song | Aashiqui 2',
+    description: 'Singer: Arijit Singh https://example.com',
+    channelId: label.id,
+    channelTitle: label.name,
+    publishedAt: '2013-04-01T00:00:00Z',
+    tags: ['arijit singh'],
+    thumbnails: { medium: { url: 'https://i.ytimg.com/vi/a/mqdefault.jpg' } },
+  },
+  contentDetails: { duration: 'PT4M22S' },
+  statistics: { viewCount: '900' },
+  status: { embeddable: true, privacyStatus: 'public' },
+};
+const row = (id: string, snippet: object = {}) =>
+  toSongRow({ ...video, id, snippet: { ...video.snippet, ...snippet } })!;
+
+describe('toSongRow', () => {
+  it('maps a song and marks label channels as official', () => {
+    expect(toSongRow(video)).toMatchObject({ seconds: 262, views: 900, official: true });
+    expect(row('aaaaaaaaaa2', { channelId: 'UCsomeone' }).official).toBe(false);
+  });
+
+  it.each([
+    ['videos that cannot be embedded', { status: { ...video.status, embeddable: false } }],
+    ['shorts', { contentDetails: { duration: 'PT45S' } }],
+    ['jukeboxes', { contentDetails: { duration: 'PT1H2M' } }],
+    ['trailers', { snippet: { ...video.snippet, title: 'Aashiqui 2 Trailer' } }],
+    [
+      'videos blocked in India',
+      { contentDetails: { duration: 'PT4M', regionRestriction: { blocked: ['IN'] } } },
+    ],
+  ])('leaves out %s', (_, change) => {
+    expect(toSongRow({ ...video, ...change })).toBeNull();
+  });
+
+  it('keeps full films from rights holders only', () => {
+    const movies = LABEL_CHANNELS.find((c) => c.kind === 'movies')!;
+    const film = (channelId: string, title = 'Omkara Full Movie', duration = 'PT2H30M') =>
+      toSongRow({
+        ...video,
+        snippet: { ...video.snippet, channelId, title },
+        contentDetails: { duration },
+      })?.kind;
+    expect(film(movies.id)).toBe('movie');
+    expect(film(label.id)).toBe('movie');
+    expect(film('UCsomeone')).toBeUndefined();
+    expect(film(movies.id, 'Omkara Best Scenes')).toBeUndefined();
+    expect(film(movies.id, 'Beedi', 'PT4M')).toBeUndefined();
+  });
+
+  it('ignores filler words in a search', () => {
+    expect(stripFiller('sholay full movie')).toBe('sholay');
+    expect(stripFiller('full movie')).toBe('full movie');
+  });
+
+  it('parses durations and search words', () => {
+    expect(parseDuration('PT1H2M3S')).toBe(3723);
+    expect(toPrefixQuery("Tum hi & 'ho")).toBe('tum & hi & ho:*');
+    expect(toPrefixQuery('तुम ही')).toBe('तुम & ही:*');
+    expect(toPrefixQuery('!!')).toBeNull();
+  });
+});
+
+describe('songs', () => {
+  let app: NestExpressApplication;
+  let prisma: PrismaService;
+  let sync: YoutubeSyncService;
+  const youtube = { enabled: true, songs: vi.fn(), uploads: vi.fn(), search: vi.fn() };
+
+  beforeAll(async () => {
+    const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(YoutubeClient)
+      .useValue(youtube)
+      .compile();
+    app = module.createNestApplication<NestExpressApplication>();
+    configureApp(app);
+    await app.init();
+    prisma = app.get(PrismaService);
+    sync = app.get(YoutubeSyncService);
+  });
+  beforeEach(async () => {
+    vi.resetAllMocks();
+    await prisma.youtubeSong.deleteMany();
+    await prisma.youtubeChannelSync.deleteMany();
+  });
+  afterAll(async () => {
+    await prisma?.youtubeSong.deleteMany();
+    await prisma?.youtubeChannelSync.deleteMany();
+    await app?.close();
+  });
+  const get = (path: string) => request(app.getHttpServer()).get(`/api/v1/songs${path}`);
+  const ids = (res: request.Response) => res.body.songs.map((s: { id: string }) => s.id);
+
+  it('puts the exact name first, tolerates spelling, and lists label channels only', async () => {
+    await sync.save([
+      { ...row('aaaaaaaaaa2', { title: 'Ho Tum Hi Mere' }), views: 5000 },
+      row('aaaaaaaaaa1'),
+      row('aaaaaaaaaa3', { channelId: 'UCsomeone' }),
+    ]);
+    expect(ids(await get('/search?q=tum%20hi%20ho').expect(200))).toEqual([
+      'aaaaaaaaaa1',
+      'aaaaaaaaaa2',
+    ]);
+    expect(ids(await get('/search?q=tum%20hee%20ho').expect(200))).toContain('aaaaaaaaaa1');
+  });
+
+  it('finds films separately from songs', async () => {
+    const film = { ...row('aaaaaaaaaa4', { title: 'Sholay (1975)' }), kind: 'movie' };
+    await sync.save([film, row('aaaaaaaaaa1')]);
+    const res = await get('/search?q=sholay%20full%20movie').expect(200);
+    expect(res.body.movies).toHaveLength(1);
+    expect(res.body.songs).toHaveLength(0);
+    const { sections } = (await get('/movies').expect(200)).body;
+    expect(sections.map((s: { key: string }) => s.key)).toEqual(['popular', 'new', 'classic']);
+  });
+
+  it('returns one song with related ones, and 404 for unknown ids', async () => {
+    await sync.save([row('aaaaaaaaaa1'), row('aaaaaaaaaa2')]);
+    const res = await get('/aaaaaaaaaa1').expect(200);
+    expect(res.body.song.views).toBe(900);
+    expect(res.body.related).toHaveLength(1);
+    await get('/zzzzzzzzzzz').expect(404);
+  });
+
+  it('keeps live YouTube search for signed-in users', async () => {
+    await get('/youtube-search?q=kesariya').expect(401);
+    expect(youtube.search).not.toHaveBeenCalled();
+  });
+
+  it('renews old songs and removes the ones YouTube no longer has', async () => {
+    const refreshedAt = new Date(Date.now() - 26 * DAY);
+    await sync.save([
+      { ...row('aaaaaaaaaa1'), refreshedAt },
+      { ...row('aaaaaaaaaa2'), refreshedAt },
+    ]);
+    youtube.songs.mockResolvedValue([row('aaaaaaaaaa1')]);
+    expect(await sync.refreshOldest()).toBe(true);
+    expect(await sync.refreshOldest()).toBe(false);
+    expect(await prisma.youtubeSong.findMany({ select: { id: true } })).toEqual([
+      { id: 'aaaaaaaaaa1' },
+    ]);
+  });
+
+  it('continues a channel from the saved page', async () => {
+    const newestAt = new Date();
+    await prisma.youtubeChannelSync.createMany({
+      data: LABEL_CHANNELS.map((c) => ({
+        channelId: c.id,
+        newestAt,
+        fullSyncedAt: newestAt,
+        nextPageToken: c === label ? 'PAGE2' : null,
+      })),
+    });
+    youtube.uploads.mockResolvedValue({ songs: [row('aaaaaaaaaa1')], nextPageToken: null });
+    expect(await sync.step()).toBe(true);
+    expect(youtube.uploads).toHaveBeenCalledWith(label.id, 'PAGE2');
+    expect(await sync.step()).toBe(false);
+  });
+});

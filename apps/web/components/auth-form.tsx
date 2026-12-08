@@ -5,12 +5,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { ApiError, signIn, signUp, useSession } from '@/lib/session';
-import type { Title } from '@/lib/types';
+import type { SceneArt } from '@/lib/types';
 import { Scene } from './scene';
 
 type Field = 'displayName' | 'email' | 'password';
 
-export function AuthForm({ mode, art }: { mode: 'login' | 'register'; art: Title }) {
+export function AuthForm({ mode, art }: { mode: 'login' | 'register'; art: SceneArt }) {
   const registering = mode === 'register';
   const router = useRouter();
   const signedIn = useSession((s) => s.status === 'user');
@@ -106,6 +106,15 @@ export function AuthForm({ mode, art }: { mode: 'login' | 'register'; art: Title
               visible ? 'text' : 'password',
               registering ? 'new-password' : 'current-password',
               registering ? `At least ${PASSWORD_MIN} characters` : undefined,
+            )}
+            {registering && (
+              <p className="text-muted">
+                By creating an account you agree to the{' '}
+                <Link href="/privacy" className="underline underline-offset-4">
+                  terms and privacy policy
+                </Link>
+                .
+              </p>
             )}
             <p role="alert" className="text-coral empty:hidden">
               {problem}

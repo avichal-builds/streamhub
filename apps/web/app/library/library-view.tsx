@@ -1,50 +1,64 @@
 'use client';
 
+import type { Song } from '@streamhub/shared';
 import Link from 'next/link';
-import { Poster, TrackList } from '@/components/cards';
+import { TrackList } from '@/components/cards';
+import { SongCard, songGrid } from '@/components/song-card';
+import { YoutubeNote } from '@/components/youtube-note';
 import { useLibrary } from '@/lib/library';
-import { titles } from '@/lib/sample-data';
+import { useSongsById } from '@/lib/songs';
 
-const link = 'font-semibold text-text underline underline-offset-4';
-
-/** Looks saved ids up, skipping any that no longer exist. */
-const pick = <T extends { id: string }>(ids: string[], list: T[]) =>
-  ids.flatMap((id) => list.find((item) => item.id === id) ?? []);
+const heading = 'mt-10 mb-4 text-2xl font-bold';
 
 export function LibraryView() {
-  const { watchlist, liked } = useLibrary();
-  return (
-    <>
-      <h2 className="mt-10 mb-4 text-2xl font-bold">Watchlist</h2>
-      {watchlist.length ? (
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
-          {pick(watchlist, titles).map((t) => (
-            <li key={t.id}>
-              <Poster title={t} />
+  const { liked, songs: ids } = useLibrary();
+  const { data, isError } = useSongsById(ids);
+  const saved = data?.filter((item) => ids.includes(item.id)) ?? [];
+  const list = (title: string, items: Song[]) =>
+    ids.length > 0 &&
+    items.length > 0 && (
+      <section>
+        <h2 className={heading}>{title}</h2>
+        <ul className={songGrid}>
+          {items.map((item) => (
+            <li key={item.id}>
+              <SongCard song={item} />
             </li>
           ))}
         </ul>
-      ) : (
-        <p className="text-lg text-muted">
-          Save something to watch later from{' '}
-          <Link href="/movies" className={link}>
-            movies and series
-          </Link>
-          .
+      </section>
+    );
+  return (
+    <>
+      {isError && (
+        <p role="alert" className="mt-10 text-lg">
+          Your liked videos can’t be loaded right now.
         </p>
       )}
-      <h2 className="mt-12 mb-3 text-2xl font-bold">Liked songs</h2>
-      {liked.length ? (
-        <TrackList tracks={liked} />
-      ) : (
-        <p className="text-lg text-muted">
-          Tap the heart on any song in{' '}
-          <Link href="/music" className={link}>
-            music
+      {ids.length + liked.length === 0 && (
+        <p className="mt-10 text-lg text-muted">
+          Open a song or movie from{' '}
+          <Link href="/" className="font-semibold text-text underline underline-offset-4">
+            home
           </Link>{' '}
-          to keep it here.
+          and tap Like to keep it here.
         </p>
       )}
+      {list(
+        'Songs',
+        saved.filter((item) => item.kind === 'song'),
+      )}
+      {list(
+        'Movies',
+        saved.filter((item) => item.kind === 'movie'),
+      )}
+      {liked.length > 0 && (
+        <section>
+          <h2 className={heading}>Indie music</h2>
+          <TrackList tracks={liked} />
+        </section>
+      )}
+      {ids.length > 0 && <YoutubeNote />}
     </>
   );
 }
