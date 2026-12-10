@@ -1,13 +1,13 @@
 import { Suspense } from 'react';
-import { VideoBrowser } from '@/components/video-browser';
+import { HomePage as Home } from '@/components/home/home-page';
 import { YoutubeNote } from '@/components/youtube-note';
 
 export default function HomePage() {
   return (
-    <div className="gutter pt-5 md:pt-7">
-      <h1 className="sr-only">Bollywood songs and movies</h1>
+    <div className="gutter pt-4 md:pt-6">
+      <h1 className="sr-only">StreamHub: Bollywood songs, movies and TV shows</h1>
       <Suspense>
-        <VideoBrowser page="home" />
+        <Home />
       </Suspense>
       <YoutubeNote />
     </div>

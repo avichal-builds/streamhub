@@ -144,3 +144,55 @@ dialog[open] {
     scroll-behavior: auto !important;
   }
 }
+
+/* Rows that scroll sideways reach the screen edge but start in line with the page. */
+@utility bleed {
+  margin-inline: calc(-1 * clamp(1rem, 3.2vw, 3rem));
+  padding-inline: clamp(1rem, 3.2vw, 3rem);
+  scroll-padding-inline: clamp(1rem, 3.2vw, 3rem);
+}
+
+/* Rises into view the first time it is scrolled to (see components/home/reveal.tsx). */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 700ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.reveal[data-shown] {
+  opacity: 1;
+  transform: none;
+}
+
+/* The spotlight picture drifts slowly while it is shown. */
+.drift {
+  animation: drift 9s ease-out forwards;
+}
+@keyframes drift {
+  from {
+    transform: scale(1.12) translateX(1.5%);
+  }
+  to {
+    transform: scale(1.02);
+  }
+}
+/* Fills a spotlight bar while its slide is shown. */
+.fill {
+  animation: fill var(--slide) linear forwards;
+}
+.fill[data-paused] {
+  animation-play-state: paused;
+}
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}

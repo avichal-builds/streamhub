@@ -22,7 +22,7 @@ function Thumbnail({ song, className }: { song: Song; className: string }) {
         alt=""
         loading="lazy"
         decoding="async"
-        className="size-full object-cover"
+        className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
       />
       <span className="absolute right-2 bottom-2 rounded bg-black/80 px-1.5 text-sm font-medium tabular-nums">
         {formatTime(song.seconds)}

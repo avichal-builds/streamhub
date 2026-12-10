@@ -75,3 +75,9 @@ export function formatAge(iso: string): string {
   if (days < 365) return relative.format(-Math.floor(days / 30), 'month');
   return relative.format(-Math.floor(days / 365), 'year');
 }
+
+/** "Kesariya - Brahmastra | Ranbir Kapoor | Pritam" → ["Kesariya - Brahmastra", "Ranbir Kapoor · Pritam"] */
+export function splitTitle(title: string): [main: string, rest: string] {
+  const [main = title, ...rest] = title.split(/\s*[|｜]\s*/).filter(Boolean);
+  return [main, rest.slice(0, 3).join(' · ')];
+}

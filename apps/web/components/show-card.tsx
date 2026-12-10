@@ -13,7 +13,7 @@ export function ShowCard({ show }: { show: Show }) {
           alt=""
           loading="lazy"
           decoding="async"
-          className="size-full object-cover"
+          className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
       </span>
       <span className="mt-2.5 block truncate font-semibold group-hover:underline">
