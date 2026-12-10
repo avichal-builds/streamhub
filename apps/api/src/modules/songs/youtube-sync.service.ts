@@ -8,8 +8,8 @@ import {
 import { ENV, type Env } from '../../config/env.js';
 import type { YoutubeSongCreateManyInput } from '../../generated/prisma/models.js';
 import { PrismaService } from '../../infra/prisma.service.js';
-import { SHOWS } from './shows.catalogue.js';
-import { inWatchingOrder } from './shows.order.js';
+import { namesShow, SHOWS, type ShowSource } from './shows.catalogue.js';
+import { byEpisodeNumber, inWatchingOrder } from './shows.order.js';
 import { LABEL_CHANNELS } from './youtube.channels.js';
 import { YoutubeClient, YoutubeError } from './youtube.client.js';
 
@@ -116,7 +116,11 @@ export class YoutubeSyncService implements OnApplicationBootstrap, OnModuleDestr
       (a, b) => age(a.key) - age(b.key),
     );
     if (!show) return false;
-    const seasons = await Promise.all(show.playlists.map((id) => this.episodes(id)));
+    const seasons = await Promise.all(
+      show.playlists.map((season) =>
+        typeof season === 'string' ? this.episodes(season) : this.joined(show, season),
+      ),
+    );
     for (const season of seasons) {
       for (let i = 0; i < season.length; i += 500) await this.save(season.slice(i, i + 500));
     }
@@ -143,6 +147,16 @@ export class YoutubeSyncService implements OnApplicationBootstrap, OnModuleDestr
     ]);
     this.logger.log(`${show.title}: ${seasons.flat().length} episodes`);
     return true;
+  }
+
+  /** One after another, so a small server never holds many big lists at once. */
+  private async joined(
+    show: ShowSource,
+    playlistIds: string[],
+  ): Promise<YoutubeSongCreateManyInput[]> {
+    const lists: YoutubeSongCreateManyInput[][] = [];
+    for (const id of playlistIds) lists.push(await this.episodes(id));
+    return byEpisodeNumber(lists, (title) => namesShow(show, title));
   }
 
   private async episodes(playlistId: string): Promise<YoutubeSongCreateManyInput[]> {

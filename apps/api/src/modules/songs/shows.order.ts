@@ -1,8 +1,8 @@
-/** "S01 E02", "EP12", "Episode 7", "एपिसोड 3" → the episode number */
+/** "S01 E02", "EP12", "Episode 7", "FULL EPISODE! 3960", "एपिसोड 3" → the episode number */
 export function episodeNumber(title: string): number | null {
   const match =
     /(?:\bS\d+\s*)EP?\s*(\d{1,4})(?!\d)/i.exec(title) ??
-    /(?:\bep(?:isode)?|एपिसोड|\bE)\s*[-.:#|]*\s*(?:no\.?\s*)?(\d{1,4})(?!\d)/i.exec(title);
+    /(?:\bep(?:isode)?|एपिसोड|\bE)\s*[-.:#|!]*\s*(?:no\.?\s*)?(\d{1,4})(?!\d)/i.exec(title);
   return match ? Number(match[1]) : null;
 }
 
@@ -26,4 +26,22 @@ export function inWatchingOrder<T extends { title: string }>(playlist: T[]): T[]
     .map(({ item, number }) => ({ item, place: number === null ? last + 0.5 : (last = number) }))
     .sort((a, b) => a.place - b.place)
     .map(({ item }) => item);
+}
+
+/**
+ * Joins several playlists of one long serial (channels split them up and upload some episodes
+ * twice, or slip in other shows). Each episode number counts once and the first list wins. Titles
+ * without a number, or that `belongs` rejects, go.
+ */
+export function byEpisodeNumber<T extends { title: string }>(
+  lists: T[][],
+  belongs: (title: string) => boolean = () => true,
+): T[] {
+  const found = new Map<number, T>();
+  for (const item of lists.flat()) {
+    if (!belongs(item.title)) continue;
+    const number = episodeNumber(item.title);
+    if (number !== null && !found.has(number)) found.set(number, item);
+  }
+  return [...found].sort(([a], [b]) => a - b).map(([, item]) => item);
 }

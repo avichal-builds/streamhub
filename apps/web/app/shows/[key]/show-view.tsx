@@ -14,6 +14,9 @@ import { useResume, useShow } from '@/lib/shows';
 const chip =
   'flex h-11 shrink-0 items-center rounded-full bg-raised px-5 font-medium tabular-nums hover:bg-lifted aria-[current]:bg-text aria-[current]:text-ink';
 
+const row = 'no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1';
+const PAGES_PER_BLOCK = 10;
+
 const numberFrom = (value: string | null) => Math.max(1, Math.floor(Number(value)) || 1);
 
 export function ShowView({ id }: { id: string }) {
@@ -29,6 +32,12 @@ export function ShowView({ id }: { id: string }) {
   useEffect(() => {
     if (title) document.title = `${title} · StreamHub`;
   }, [title]);
+  // On phones the chosen range can sit off screen in its row.
+  useEffect(() => {
+    for (const chip of document.querySelectorAll('main nav [aria-current="page"]')) {
+      chip.scrollIntoView({ block: 'nearest', inline: 'center' });
+    }
+  }, [season, page, title]);
 
   if (error instanceof ApiError && /NOT_FOUND|VALIDATION/.test(error.code)) {
     return (
@@ -46,6 +55,11 @@ export function ShowView({ id }: { id: string }) {
   const { show, seasons, episodes } = data;
   const total = seasons[season - 1] ?? 0;
   const pages = Math.ceil(total / EPISODES_PER_PAGE);
+  // Long serials get two rows: big ranges, then the pages inside the chosen one.
+  const blocks = Math.ceil(pages / PAGES_PER_BLOCK);
+  const block = Math.min(blocks - 1, Math.floor((page - 1) / PAGES_PER_BLOCK));
+  const range = (from: number, to: number) =>
+    `${from * EPISODES_PER_PAGE + 1}–${Math.min(total, to * EPISODES_PER_PAGE)}`;
   const start = resume ?? (season === 1 && page === 1 ? episodes[0] : undefined);
   const link = (to: { season: number; page: number }, current: boolean, label: string) => (
     <Link
@@ -87,17 +101,25 @@ export function ShowView({ id }: { id: string }) {
           )}
         </nav>
       )}
-      {pages > 1 && (
-        <nav
-          aria-label="Episodes"
-          className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 py-1"
-        >
-          {Array.from({ length: pages }, (_, i) =>
+      {blocks > 1 && (
+        <nav aria-label="Episode ranges" className={`${row} mt-4`}>
+          {Array.from({ length: blocks }, (_, b) =>
             link(
-              { season, page: i + 1 },
-              i + 1 === page,
-              `${i * EPISODES_PER_PAGE + 1}–${Math.min(total, (i + 1) * EPISODES_PER_PAGE)}`,
+              { season, page: b * PAGES_PER_BLOCK + 1 },
+              b === block,
+              range(b * PAGES_PER_BLOCK, (b + 1) * PAGES_PER_BLOCK),
             ),
+          )}
+        </nav>
+      )}
+      {pages > 1 && (
+        <nav aria-label="Episodes" className={`${row} ${blocks > 1 ? 'mt-2' : 'mt-4'}`}>
+          {Array.from(
+            { length: Math.min(PAGES_PER_BLOCK, pages - block * PAGES_PER_BLOCK) },
+            (_, i) => {
+              const p = block * PAGES_PER_BLOCK + i;
+              return link({ season, page: p + 1 }, p + 1 === page, range(p, p + 1));
+            },
           )}
         </nav>
       )}

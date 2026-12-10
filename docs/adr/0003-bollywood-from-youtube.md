@@ -12,7 +12,8 @@ The owner's main goal is Hindi/Bollywood content with a familiar video-grid feel
 - Use the official YouTube Data API (free key, server-side only) and YouTube's embedded player. Nothing is downloaded.
 - Copy the upload lists of official channels (`apps/api/src/modules/songs/youtube.channels.ts`) into PostgreSQL. Our own search then costs no quota.
 - Full films are accepted from those channels only, because films uploaded by others are often pirated.
-- Web series and TV serials are a hand-picked list of playlists (`shows.catalogue.ts`), copied every 10 days for roughly 650 units. Star and Colors block their episodes in India, so they are left out.
+- Web series and TV serials are a hand-picked list of playlists (`shows.catalogue.ts`), copied every 10 days for roughly 1,500 units. Star and Colors block their episodes in India, so they are left out.
+- Long serials are split over many playlists, some on the producer's own channel (Taarak Mehta). Such a season joins several playlists by episode number; each number counts once, and a video only counts if its title names the show.
 - "Search all of YouTube" is for signed-in users and runs only on request: the whole site gets 100 such searches a day.
 - The "Up next" queue is a normal playlist inside YouTube's player.
 - One player lives in the layout. It sits in the watch page, or small (at least 200 px high) in the corner on other pages; its title and close button are below the video, never on it.

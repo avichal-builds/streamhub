@@ -19,6 +19,7 @@ const SHOW_CHANNELS = new Set([
   'UCHRKeZyKs_eycj9RD6Sm3rw', // Ultra TV Series
   'UCNyeSfUfffmJXwA2_tmNG9A', // The Screen Patti
   'UC6-F5tO8uklgE9Zy8IvbdFw', // Sony SAB
+  'UCnSFZ-olBoLGLRUS_3RI2Aw', // Taarak Mehta Ka Ooltah Chashmah (Neela Film Productions)
   'UCpEhnqL0y41EpW2TvWAHD7Q', // SET India
   'UC5crEdQIbHcsVwOILpJrXHQ', // Shemaroo TV
   'UCNzmmbXIbMzlqE8nD1PBXfg', // Dangal TV
@@ -29,19 +30,21 @@ const SHOW_CHANNELS = new Set([
 ]);
 export const isShowChannel = (channelId: string) => SHOW_CHANNELS.has(channelId);
 
+type Season = string | string[];
+
 export interface ShowSource {
   key: string;
   title: string;
   genre: Genre;
-  /** One playlist per season */
-  playlists: string[];
+  /** One entry per season. A list of playlists becomes one season, joined by episode number. */
+  playlists: Season[];
 }
 
 /**
- * Picked by hand on 2026-12-08: full episodes that may be embedded and play in India.
+ * Picked by hand on 2026-12-08, long serials joined from more playlists on 2026-12-10: full episodes that may be embedded and play in India.
  * Star and Colors shows are missing because those channels block their episodes in India.
  */
-const rows: [key: string, title: string, genre: Genre, playlists: string[]][] = [
+const rows: [key: string, title: string, genre: Genre, playlists: Season[]][] = [
   ['aspirants', 'Aspirants', 'web', ['PLTB0eCoUXErY_KvRNKOERQtYSDPjOb8jw']],
   ['kota-factory', 'Kota Factory', 'web', ['PLTB0eCoUXErb7pV0Sj1hXWrxerSZX1qgh']],
   [
@@ -128,7 +131,18 @@ const rows: [key: string, title: string, genre: Genre, playlists: string[]][] = 
     'taarak-mehta-ka-ooltah-chashmah',
     'Taarak Mehta Ka Ooltah Chashmah',
     'comedy',
-    ['PL6Rtnh6YJK7Zfu1x9Bd1UqLwUxhZ1oBJh'],
+    [
+      [
+        'PLPbh-P_C0BzSKo8X_EiY0WewaBlNt49g3',
+        'PLPbh-P_C0BzS9YiVFrRQTqXbL_0GHMwUH',
+        'PL6Rtnh6YJK7ZFhouqhrvP3Sx0U7qxdzJi',
+        'PL6Rtnh6YJK7Zfu1x9Bd1UqLwUxhZ1oBJh',
+        'PL6Rtnh6YJK7a9qK5jTtOQBXq2lZrUe7Fe',
+        'PL6Rtnh6YJK7YOCGJFdVoKmPRTqlIXrkla',
+        'PL6Rtnh6YJK7ZaZJCb4GsQXpFp_wkfKCwW',
+        'PL6Rtnh6YJK7bTwhYpb1ApGf-HXsWidmcG',
+      ],
+    ],
   ],
   [
     'bhabiji-ghar-par-hain',
@@ -152,15 +166,45 @@ const rows: [key: string, title: string, genre: Genre, playlists: string[]][] = 
     'comedy',
     ['PLzufeTFnhupyfZsgGitPLT7FEm3L2jZsu'],
   ],
-  ['wagle-ki-duniya', 'Wagle Ki Duniya', 'comedy', ['PL6Rtnh6YJK7ZeTQxbPKueIURrgmet3bFk']],
+  [
+    'wagle-ki-duniya',
+    'Wagle Ki Duniya',
+    'comedy',
+    [
+      [
+        'PL6Rtnh6YJK7ZeTQxbPKueIURrgmet3bFk',
+        'PL6Rtnh6YJK7YkTJ2bItrABpfHkVc0d7AA',
+        'PL6Rtnh6YJK7auXfJyLgTTHY0PL1aPNDRx',
+      ],
+    ],
+  ],
   ['maddam-sir', 'Maddam Sir', 'comedy', ['PL6Rtnh6YJK7b5cZhAf5s-a8BZAoiGePqE']],
   ['tenali-rama', 'Tenali Rama', 'comedy', ['PL6Rtnh6YJK7bvFUotvb0slCcy0oJlGnkC']],
-  ['chidiya-ghar', 'Chidiya Ghar', 'comedy', ['PL6Rtnh6YJK7af99Po-v9fmwdOViIHHHIH']],
+  [
+    'chidiya-ghar',
+    'Chidiya Ghar',
+    'comedy',
+    [
+      [
+        'PL6Rtnh6YJK7af99Po-v9fmwdOViIHHHIH',
+        'PL6Rtnh6YJK7YZ805ZMYiw5yOypr22b--Q',
+        'PL6Rtnh6YJK7ZKOSbDflAiXSA8E13Nb3rk',
+        'PL6Rtnh6YJK7ZuENwtZ7hMqwm3JckjwlDG',
+        'PL51ECF25DFD881014',
+      ],
+    ],
+  ],
   [
     'lapataganj-phir-ek-baar',
     'Lapataganj Phir Ek Baar',
     'comedy',
-    ['PL6Rtnh6YJK7ae8nUsM3NKaFB-bilT-_N2'],
+    [
+      [
+        'PL6Rtnh6YJK7ae8nUsM3NKaFB-bilT-_N2',
+        'PL6Rtnh6YJK7YCiSzMsyyXLOYQBmWlkRSj',
+        'PL6Rtnh6YJK7ZyG5n3pprj0MYWk9yq8HKP',
+      ],
+    ],
   ],
   [
     'badi-door-se-aaye-hain',
@@ -168,7 +212,18 @@ const rows: [key: string, title: string, genre: Genre, playlists: string[]][] = 
     'comedy',
     ['PLlNHEsFhS-kVkQtOj2rYfHfIxUlFD1cPs'],
   ],
-  ['cid', 'CID', 'crime', ['PLzufeTFnhupzpgANBPaZD2B4hqOj5lC3F']],
+  [
+    'cid',
+    'CID',
+    'crime',
+    [
+      [
+        'PLzufeTFnhupzpgANBPaZD2B4hqOj5lC3F',
+        'PLzufeTFnhupxRXGzY2in5Z6fjmU_td4QF',
+        'PLzufeTFnhupxJVKvKspsCb4Gm9d3TXUSE',
+      ],
+    ],
+  ],
   ['cid-season-2', 'CID Season 2', 'crime', ['PLcv2nKXeY99g']],
   ['crime-patrol', 'Crime Patrol', 'crime', ['PLzufeTFnhupzBi22rTZgQbnRMWVCrUEvP']],
   ['crime-patrol-2026', 'Crime Patrol 2026', 'crime', ['PLd1SzjaJXE2s']],
@@ -183,7 +238,12 @@ const rows: [key: string, title: string, genre: Genre, playlists: string[]][] = 
   ['jai-hanuman', 'Jai Hanuman', 'myth', ['PLIhvrpwTgKyqUo9BdgD9vcLCoLR14xYXy']],
   ['shrimad-ramayan', 'Shrimad Ramayan', 'myth', ['PL6Rtnh6YJK7b5cCEqOwgIYQutwCXAZd_O']],
   ['vighnaharta-ganesh', 'Vighnaharta Ganesh', 'myth', ['PLfyXOEyr93G0-rfnz_1GQXZ3vPSk_MmgD']],
-  ['mere-sai', 'Mere Sai', 'myth', ['PLzufeTFnhupxlh4KueEKataEXpzeZA3g7']],
+  [
+    'mere-sai',
+    'Mere Sai',
+    'myth',
+    [['PLzufeTFnhupxlh4KueEKataEXpzeZA3g7', 'PLzufeTFnhupz9L_mykvJ3iaAmv9E2nKll']],
+  ],
   ['sai-baba', 'Sai Baba', 'myth', ['PLqmdsOwstpJdETYSVEhAVBgxGNPEPCrZw']],
   [
     'ramayan-sabke-jeevan-ka-aadhar',
@@ -194,12 +254,33 @@ const rows: [key: string, title: string, genre: Genre, playlists: string[]][] = 
   ['kaamdhenu-gaumata', 'Kaamdhenu Gaumata', 'myth', ['PLaRzlhYtWOwU']],
   ['shaktimaan', 'Shaktimaan', 'kids', ['PLIhvrpwTgKyo4QrsMNLKX6ntcHyX21_r1']],
   ['alif-laila', 'Alif Laila', 'kids', ['PLqmdsOwstpJfOtjWGMFTGMruqQV7C5XoL']],
-  ['baalveer', 'Baalveer', 'kids', ['PLfyXOEyr93G1gnheJr1C5GeR4ShVQFsYi']],
+  [
+    'baalveer',
+    'Baalveer',
+    'kids',
+    [
+      [
+        'PLfyXOEyr93G1gnheJr1C5GeR4ShVQFsYi',
+        'PLfyXOEyr93G0WFE_ADLbFGhSvOp6MhpbY',
+        'PLfyXOEyr93G2ljX85SzFPdVaVaE4SYzRI',
+      ],
+    ],
+  ],
   ['baalveer-returns', 'Baalveer Returns', 'kids', ['PLfyXOEyr93G2byf601kGd8cL-oqpkVm5j']],
   ['aladdin', 'Aladdin', 'kids', ['PL6Rtnh6YJK7Z-EqrUMCxZQ3hW6VkB6VHd']],
-  ['hero-gayab-mode-on', 'Hero: Gayab Mode On', 'kids', ['PL6Rtnh6YJK7aYV5sdkfIy2J17kbJ8zDdn']],
+  [
+    'hero-gayab-mode-on',
+    'Hero: Gayab Mode On',
+    'kids',
+    [['PL6Rtnh6YJK7aYV5sdkfIy2J17kbJ8zDdn', 'PL6Rtnh6YJK7bE9XmBujlIU2R3TZV7iExL']],
+  ],
   ['malgudi-ke-kisse', 'Malgudi Ke Kisse', 'kids', ['PLIhvrpwTgKyoTVhBCoI-2t1qkmQNiWU43']],
-  ['raja-aur-rancho', 'Raja Aur Rancho', 'kids', ['PLIhvrpwTgKyq_vX5GjxBEhCg4NtgX2jmn']],
+  [
+    'raja-aur-rancho',
+    'Raja Aur Rancho',
+    'kids',
+    [['PLIhvrpwTgKyq_vX5GjxBEhCg4NtgX2jmn', 'PLIhvrpwTgKyqLWNZ5RHoYJ2EMTqiIPl1a']],
+  ],
   ['jodha-akbar', 'Jodha Akbar', 'drama', ['PLVqBLRhC9UzEv_TwZx4uJnPLbAQbxbVco']],
   ['pavitra-rishta', 'Pavitra Rishta', 'drama', ['PLVqBLRhC9UzHUMLLUMFJnJ9frSyWuIurd']],
   [
@@ -224,12 +305,34 @@ const rows: [key: string, title: string, genre: Genre, playlists: string[]][] = 
     'ishq-ki-dastaan-naagmani',
     'Ishq Ki Dastaan Naagmani',
     'drama',
-    ['PLYxF_A4KfsmlevH3MQkX7mCj74ksiRmQq'],
+    [['PLYxF_A4KfsmlevH3MQkX7mCj74ksiRmQq', 'PLYxF_A4Kfsmk74pipHMN4PjN-sMJKjnjk']],
   ],
   ['agnichakra', 'Agnichakra', 'drama', ['PLVqBLRhC9UzGzghYCCT5-5lcM4YPPtomT']],
   ['1857-kranti', '1857 Kranti', 'drama', ['PLIhvrpwTgKyotv0geGxzfOxw1BKssRAtk']],
   ['shobha-somnath-ki', 'Shobha Somnath Ki', 'drama', ['PLVqBLRhC9UzFQ0Cw0Pm6tH6a4D5Shkfqm']],
 ];
+/** Other spellings of a name, for titles that use only them. */
+const ALSO_CALLED: Record<string, string[]> = { cid: ['सीआईडी'], baalveer: ['baal veer'] };
+/** Words that mark a different show with a similar name. */
+const OTHER_SHOW: Record<string, RegExp> = { baalveer: /returns/i };
+const NAME_FILLER = new Set(['the', 'aur', 'and', 'hai', 'hain', 'phir', 'mode']);
+
+/**
+ * True when a title names the show. Channels mix other shows into their playlists, so videos
+ * from joined playlists must say which show they belong to.
+ */
+export function namesShow(show: Pick<ShowSource, 'key' | 'title'>, title: string): boolean {
+  const text = title.toLowerCase();
+  const names = show.title
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word.length >= 3 && !NAME_FILLER.has(word));
+  if (OTHER_SHOW[show.key]?.test(title)) return false;
+  return [...names, ...(ALSO_CALLED[show.key] ?? [])].some((name) =>
+    new RegExp(`(^|[^\\p{L}\\p{M}])${name}($|[^\\p{L}\\p{M}])`, 'u').test(text),
+  );
+}
+
 export const SHOWS: ShowSource[] = rows.map(([key, title, genre, playlists]) => ({
   key,
   title,

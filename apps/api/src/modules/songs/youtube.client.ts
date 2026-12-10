@@ -61,7 +61,7 @@ const NOT_A_MOVIE =
 const SAYS_MOVIE = /\b(movie|film)\b|मूवी|फिल्म|फ़िल्म/i;
 
 const NOT_AN_EPISODE =
-  /\b(trailer|teaser|promo|behind the|making of|bloopers?|recap|sneak peek|songs?|juke ?box)\b/i;
+  /\b(trailer|teaser|promo|behind the|making of|bloopers?|recap|sneak peek|glimpse|songs?|juke ?box)\b/i;
 
 /**
  * Full films count only from rights holders: films uploaded by others are often pirated.

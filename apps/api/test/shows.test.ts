@@ -5,8 +5,12 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
 import { PrismaService } from '../src/infra/prisma.service.js';
-import { SHOWS } from '../src/modules/songs/shows.catalogue.js';
-import { episodeNumber, inWatchingOrder } from '../src/modules/songs/shows.order.js';
+import { namesShow, SHOWS } from '../src/modules/songs/shows.catalogue.js';
+import {
+  byEpisodeNumber,
+  episodeNumber,
+  inWatchingOrder,
+} from '../src/modules/songs/shows.order.js';
 import { matchShows, ShowsService } from '../src/modules/songs/shows.service.js';
 import { toSongRow, YoutubeClient } from '../src/modules/songs/youtube.client.js';
 import { YoutubeSyncService } from '../src/modules/songs/youtube-sync.service.js';
@@ -34,6 +38,7 @@ describe('episodes', () => {
     ['रामायण - EP 12 - राम', 12],
     ['CID Season 1 - Episode 630 - Case', 630],
     ['Pavitra Rishta | Ep. 819 | Arjun', 819],
+    ['FULL EPISODE! 3960 - Taarak Mehta', 3960],
     ['The Season Finale', null],
   ])('reads the number in %s', (title, number) => {
     expect(episodeNumber(title)).toBe(number);
@@ -44,6 +49,32 @@ describe('episodes', () => {
       inWatchingOrder(titles.map((title) => ({ title }))).map((item) => item.title);
     expect(order('Finale', 'Ep 10', 'Ep 2', 'Ep 1')).toEqual(['Ep 1', 'Ep 2', 'Ep 10', 'Finale']);
     expect(order('B', 'A', 'Ep 1')).toEqual(['B', 'A', 'Ep 1']);
+  });
+
+  it('joins split playlists by episode number', () => {
+    const list = (...titles: string[]) => titles.map((title) => ({ title }));
+    const joined = byEpisodeNumber([
+      list('Ep 3 - official', 'Ep 1 - official', 'Best of'),
+      list('Ep 2 - other', 'Ep 3 - other'),
+    ]);
+    expect(joined.map((item) => item.title)).toEqual([
+      'Ep 1 - official',
+      'Ep 2 - other',
+      'Ep 3 - official',
+    ]);
+  });
+
+  it('knows which titles name a show', () => {
+    const cid = { key: 'cid', title: 'CID' };
+    expect(namesShow(cid, 'Officer Abhijeet | (सीआईडी) Season 1 - Episode 674')).toBe(true);
+    expect(namesShow(cid, 'Crime Patrol Satark Season 2 - Ep 354')).toBe(false);
+    expect(namesShow(cid, 'Acid attack')).toBe(false);
+    const hero = { key: 'hero-gayab-mode-on', title: 'Hero: Gayab Mode On' };
+    expect(namesShow(hero, 'Baalveer Returns - Ep 327')).toBe(false);
+    expect(namesShow(hero, 'Hero - Gayab Mode On - Ep 236')).toBe(true);
+    const baalveer = { key: 'baalveer', title: 'Baalveer' };
+    expect(namesShow(baalveer, 'Baal Veer | Full Episode | Episode 1')).toBe(true);
+    expect(namesShow(baalveer, 'Baalveer Returns | Episode 52')).toBe(false);
   });
 
   it('keeps full episodes only', () => {
