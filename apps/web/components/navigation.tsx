@@ -15,17 +15,29 @@ const items = [
   { href: '/profile', label: 'Profile', Icon: UserRound },
 ];
 
+/** An A with an S across it, on the brand gradient. */
 function Mark() {
+  const s = 'M65 45c-5-7-24-8-27 1-3 9 26 6 24 16-2 9-22 9-29 2';
   return (
-    <svg viewBox="0 0 32 32" className="size-7" aria-hidden="true">
+    <svg viewBox="0 0 100 100" className="size-7" aria-hidden="true">
       <defs>
-        <linearGradient id="mark" x2="1" y2=".3">
+        <linearGradient id="mark" gradientUnits="userSpaceOnUse" x2="100" y2="100">
           <stop stopColor="var(--color-violet)" />
           <stop offset="1" stopColor="var(--color-coral)" />
         </linearGradient>
       </defs>
-      <path d="M3 8h13a8 8 0 0 1 0 16H3v-5h13a3 3 0 0 0 0-6H3z" fill="url(#mark)" />
-      <circle cx="27" cy="24" r="3" fill="var(--color-coral)" />
+      <rect width="100" height="100" rx="24" fill="url(#mark)" />
+      <path
+        d="M21 81 46 20h8l25 61"
+        fill="none"
+        stroke="var(--color-ink)"
+        strokeWidth="11"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      {/* The wide gradient line lets the S pass over the legs of the A. */}
+      <path d={s} fill="none" stroke="url(#mark)" strokeWidth="17" strokeLinecap="round" />
+      <path d={s} fill="none" stroke="var(--color-text)" strokeWidth="8.5" strokeLinecap="round" />
     </svg>
   );
 }

@@ -4,7 +4,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "env": ["API_INTERNAL_URL", "PROXY_SECRET"],
+      "env": ["API_INTERNAL_URL", "PROXY_SECRET", "VERCEL_PROJECT_PRODUCTION_URL"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
     },
     "dev": {

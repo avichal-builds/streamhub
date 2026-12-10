@@ -10,9 +10,24 @@ import { Startup } from '@/components/startup';
 import { Toast } from '@/components/toast';
 import { YoutubePlayer } from '@/components/youtube-player';
 
+const site = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : 'http://localhost:4200';
+const description = 'Bollywood songs, full movies and TV serials, free.';
+
 export const metadata: Metadata = {
+  // Share previews (WhatsApp, Telegram, X) need full image addresses.
+  metadataBase: new URL(site),
   title: { default: 'StreamHub', template: '%s · StreamHub' },
-  description: 'Music, movies and videos in one place.',
+  description,
+  openGraph: {
+    type: 'website',
+    siteName: 'StreamHub',
+    title: 'StreamHub',
+    description,
+    locale: 'en_IN',
+  },
+  twitter: { card: 'summary_large_image', title: 'StreamHub', description },
 };
 export const viewport: Viewport = { themeColor: '#0b0b0f' };
 

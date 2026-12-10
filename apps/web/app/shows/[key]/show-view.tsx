@@ -1,10 +1,10 @@
 'use client';
 
 import { EPISODES_PER_PAGE } from '@streamhub/shared';
-import { Play } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { type ReactNode, useEffect } from 'react';
 import { MusicProblem } from '@/components/music-status';
 import { countEpisodes } from '@/components/show-card';
 import { SongCard, songGrid, SongGridLoading } from '@/components/song-card';
@@ -14,13 +14,46 @@ import { useResume, useShow } from '@/lib/shows';
 const chip =
   'flex h-11 shrink-0 items-center rounded-full bg-raised px-5 font-medium tabular-nums hover:bg-lifted aria-[current]:bg-text aria-[current]:text-ink';
 
-const row = 'no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1';
-const PAGES_PER_BLOCK = 10;
+const row = 'no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 py-1';
+/** Up to this many pages show as buttons; more get a list to choose from. */
+const MAX_CHIPS = 6;
 
 const numberFrom = (value: string | null) => Math.max(1, Math.floor(Number(value)) || 1);
 
+function PageArrow({
+  to,
+  label,
+  children,
+}: {
+  to: string | null;
+  label: string;
+  children: ReactNode;
+}) {
+  const look = 'flex size-11 shrink-0 items-center justify-center rounded-full bg-raised';
+  if (!to) {
+    return (
+      <span className={`${look} text-muted opacity-40`} aria-hidden>
+        {children}
+      </span>
+    );
+  }
+  return (
+    <Link
+      href={to}
+      replace
+      scroll={false}
+      prefetch={false}
+      aria-label={label}
+      className={`${look} hover:bg-lifted`}
+    >
+      {children}
+    </Link>
+  );
+}
+
 export function ShowView({ id }: { id: string }) {
   const query = useSearchParams();
+  const router = useRouter();
   const season = numberFrom(query.get('season'));
   const page = numberFrom(query.get('page'));
   const { data, error, isPlaceholderData, refetch } = useShow(id, season, page);
@@ -55,11 +88,11 @@ export function ShowView({ id }: { id: string }) {
   const { show, seasons, episodes } = data;
   const total = seasons[season - 1] ?? 0;
   const pages = Math.ceil(total / EPISODES_PER_PAGE);
-  // Long serials get two rows: big ranges, then the pages inside the chosen one.
-  const blocks = Math.ceil(pages / PAGES_PER_BLOCK);
-  const block = Math.min(blocks - 1, Math.floor((page - 1) / PAGES_PER_BLOCK));
-  const range = (from: number, to: number) =>
-    `${from * EPISODES_PER_PAGE + 1}–${Math.min(total, to * EPISODES_PER_PAGE)}`;
+  const label = (i: number) => {
+    const [first, last] = data.pages[i] ?? [0, 0];
+    return first === last ? `Episode ${first}` : `Episodes ${first}–${last}`;
+  };
+  const href = (p: number) => `/shows/${id}?season=${season}&page=${p}`;
   const start = resume ?? (season === 1 && page === 1 ? episodes[0] : undefined);
   const link = (to: { season: number; page: number }, current: boolean, label: string) => (
     <Link
@@ -101,26 +134,44 @@ export function ShowView({ id }: { id: string }) {
           )}
         </nav>
       )}
-      {blocks > 1 && (
-        <nav aria-label="Episode ranges" className={`${row} mt-4`}>
-          {Array.from({ length: blocks }, (_, b) =>
-            link(
-              { season, page: b * PAGES_PER_BLOCK + 1 },
-              b === block,
-              range(b * PAGES_PER_BLOCK, (b + 1) * PAGES_PER_BLOCK),
-            ),
+      {pages > 1 && pages <= MAX_CHIPS && (
+        <nav aria-label="Episodes" className={row}>
+          {Array.from({ length: pages }, (_, i) =>
+            link({ season, page: i + 1 }, i + 1 === page, label(i)),
           )}
         </nav>
       )}
-      {pages > 1 && (
-        <nav aria-label="Episodes" className={`${row} ${blocks > 1 ? 'mt-2' : 'mt-4'}`}>
-          {Array.from(
-            { length: Math.min(PAGES_PER_BLOCK, pages - block * PAGES_PER_BLOCK) },
-            (_, i) => {
-              const p = block * PAGES_PER_BLOCK + i;
-              return link({ season, page: p + 1 }, p + 1 === page, range(p, p + 1));
-            },
-          )}
+      {pages > MAX_CHIPS && (
+        <nav aria-label="Episodes" className="mt-4 flex items-center gap-2">
+          <PageArrow to={page > 1 ? href(page - 1) : null} label="Earlier episodes">
+            <ChevronLeft className="size-5" aria-hidden />
+          </PageArrow>
+          <label className="relative min-w-0">
+            <span className="sr-only">Choose episodes</span>
+            <select
+              value={page}
+              onChange={(event) =>
+                router.replace(href(Number(event.target.value)), { scroll: false })
+              }
+              className="h-11 w-full max-w-80 appearance-none truncate rounded-full bg-raised pr-11 pl-5 font-medium tabular-nums hover:bg-lifted"
+            >
+              {Array.from({ length: pages }, (_, i) => (
+                <option key={i} value={i + 1}>
+                  {label(i)}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="pointer-events-none absolute top-1/2 right-4 size-5 -translate-y-1/2 text-muted"
+              aria-hidden
+            />
+          </label>
+          <PageArrow to={page < pages ? href(page + 1) : null} label="Later episodes">
+            <ChevronRight className="size-5" aria-hidden />
+          </PageArrow>
+          <span className="ml-1 hidden text-muted tabular-nums sm:inline">
+            Page {page} of {pages}
+          </span>
         </nav>
       )}
       <ul

@@ -10,6 +10,7 @@ import { StaleCache } from '../../common/stale-cache.js';
 import { PrismaService } from '../../infra/prisma.service.js';
 import { SHOW_GENRES, SHOWS } from './shows.catalogue.js';
 import { SongsService } from './songs.service.js';
+import { episodeNumber } from './shows.order.js';
 import { MAX_AGE_MS } from './youtube-sync.service.js';
 
 const FILLER = /^(full|all|episodes?|ep|serial|shows?|tv|web|series|season|sab|ke|ka|ki|\d{1,2})$/;
@@ -66,7 +67,7 @@ export class ShowsService {
   async page(key: string, season: number, page: number): Promise<ShowPage> {
     const show = (await this.all()).get(key);
     if (!show) throw new NotFoundException('This show is not available');
-    const [seasons, rows] = await Promise.all([
+    const [seasons, rows, pages] = await Promise.all([
       this.prisma.showEpisode.groupBy({
         by: ['season'],
         where: { showKey: key },
@@ -79,9 +80,33 @@ export class ShowsService {
         skip: (page - 1) * EPISODES_PER_PAGE,
         take: EPISODES_PER_PAGE,
       }),
+      this.pages(key, season),
     ]);
     const episodes = await this.songs.byIds(rows.map((row) => row.songId));
-    return { show, seasons: seasons.map((s) => s._count), episodes };
+    return { show, seasons: seasons.map((s) => s._count), episodes, pages };
+  }
+
+  /**
+   * The episode numbers each page starts and ends with, read from the titles. Where a title has
+   * no number, or the numbers do not rise, the place in the list stands in.
+   */
+  private async pages(key: string, season: number): Promise<[number, number][]> {
+    const rows = await this.prisma.$queryRaw<{ position: number; title: string }[]>`
+      SELECT e.position, s.title FROM show_episodes e JOIN youtube_songs s ON s.id = e.song_id
+      WHERE e.show_key = ${key} AND e.season = ${season}
+        AND (e.position % ${EPISODES_PER_PAGE} IN (0, 1)
+          OR e.position = (SELECT max(position) FROM show_episodes
+            WHERE show_key = ${key} AND season = ${season}))
+      ORDER BY e.position`;
+    const at = new Map(rows.map((row) => [row.position, row.title]));
+    const total = rows.at(-1)?.position ?? 0;
+    const number = (position: number) => episodeNumber(at.get(position) ?? '') ?? position;
+    return Array.from({ length: Math.ceil(total / EPISODES_PER_PAGE) }, (_, i) => {
+      const from = i * EPISODES_PER_PAGE + 1;
+      const to = Math.min(total, from + EPISODES_PER_PAGE - 1);
+      const [first, last] = [number(from), number(to)];
+      return first <= last ? [first, last] : [from, to];
+    });
   }
 
   /** The show an episode belongs to, and the episodes after it. */

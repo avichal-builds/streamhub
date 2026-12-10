@@ -25,4 +25,6 @@ export interface ShowPage {
   seasons: number[];
   /** One page of the chosen season */
   episodes: Song[];
+  /** First and last episode number on each page of the chosen season */
+  pages: [first: number, last: number][];
 }

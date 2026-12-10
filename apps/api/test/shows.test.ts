@@ -140,6 +140,7 @@ describe('shows', () => {
 
     const page = (await get(`/shows/${show.key}`).expect(200)).body;
     expect(page.seasons).toEqual([2]);
+    expect(page.pages).toEqual([[1, 2]]);
     expect(page.episodes.map((e: { title: string }) => e.title)).toEqual(['Ep 1', 'Ep 2']);
     await get('/shows/unknown').expect(404);
     await get(`/shows/${show.key}/resume`).expect(401);
