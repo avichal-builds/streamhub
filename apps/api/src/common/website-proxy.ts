@@ -12,7 +12,7 @@ export function onlyThroughWebsite(secret: string) {
   return (req: Request, res: Response, next: NextFunction): void => {
     if (req.path === '/api/v1/health/live') return next();
     if (!timingSafeEqual(hash(req.get('x-proxy-secret') ?? ''), expected)) {
-      res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Use the StreamHub website' } });
+      res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Use the AviXstream website' } });
       return;
     }
     const ip = req.get('x-client-ip');

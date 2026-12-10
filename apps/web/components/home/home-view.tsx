@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { useShows } from '@/lib/shows';
 import { splitTitle, useSections } from '@/lib/songs';
 import { ContinueWatching } from '../continue-watching';
+import { InstallBanner } from '../install-app';
 import { MusicProblem } from '../music-status';
 import { countEpisodes, ShowCard } from '../show-card';
 import { SongCard } from '../song-card';
@@ -109,6 +110,7 @@ export function HomeView() {
   if (songs.isError) return <MusicProblem retry={songs.refetch} />;
   return (
     <>
+      <InstallBanner />
       {ready ? <Spotlight spots={spots} /> : <SpotlightLoading />}
 
       <nav

@@ -3,6 +3,7 @@ import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { Navigation } from '@/components/navigation';
+import { InstallWatcher } from '@/components/install-app';
 import { NowPlaying } from '@/components/now-playing';
 import { PlayerAudio } from '@/components/player-audio';
 import { PlayerBar } from '@/components/player-bar';
@@ -18,16 +19,18 @@ const description = 'Bollywood songs, full movies and TV serials, free.';
 export const metadata: Metadata = {
   // Share previews (WhatsApp, Telegram, X) need full image addresses.
   metadataBase: new URL(site),
-  title: { default: 'StreamHub', template: '%s · StreamHub' },
+  title: { default: 'AviXstream', template: '%s · AviXstream' },
   description,
   openGraph: {
     type: 'website',
-    siteName: 'StreamHub',
-    title: 'StreamHub',
+    siteName: 'AviXstream',
+    title: 'AviXstream',
     description,
     locale: 'en_IN',
   },
-  twitter: { card: 'summary_large_image', title: 'StreamHub', description },
+  twitter: { card: 'summary_large_image', title: 'AviXstream', description },
+  applicationName: 'AviXstream',
+  appleWebApp: { capable: true, title: 'AviXstream', statusBarStyle: 'black' },
 };
 export const viewport: Viewport = { themeColor: '#0b0b0f' };
 
@@ -52,6 +55,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <Toast />
           <PlayerAudio />
           <YoutubePlayer />
+          <InstallWatcher />
         </Startup>
       </body>
     </html>

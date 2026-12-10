@@ -22,7 +22,7 @@ export class ApiError extends Error {
   }
 }
 
-const UNREACHABLE = 'Can’t reach StreamHub right now. Try again in a moment.';
+const UNREACHABLE = 'Can’t reach AviXstream right now. Try again in a moment.';
 
 export async function send<T>(method: string, path: string, body?: object): Promise<T> {
   let res: Response;

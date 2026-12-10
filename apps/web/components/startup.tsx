@@ -23,7 +23,7 @@ export function Startup({ children }: { children: ReactNode }) {
     // Free hosting sleeps when nobody visits. The repeat keeps the message on screen.
     const waking = setInterval(() => {
       if (useSession.getState().status !== 'loading') clearInterval(waking);
-      else showToast('Waking up StreamHub. This can take a minute.');
+      else showToast('Waking up AviXstream. This can take a minute.');
     }, 3000);
     return () => {
       clearInterval(waking);

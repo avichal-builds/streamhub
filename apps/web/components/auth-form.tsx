@@ -143,7 +143,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
             </button>
           </form>
           <p className="mt-7 text-muted">
-            {registering ? 'Already have an account?' : 'New to StreamHub?'}{' '}
+            {registering ? 'Already have an account?' : 'New to AviXstream?'}{' '}
             <Link
               href={registering ? '/login' : '/register'}
               className="font-semibold text-text underline underline-offset-4"

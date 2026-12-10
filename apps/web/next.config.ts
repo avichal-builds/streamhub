@@ -14,6 +14,11 @@ const config: NextConfig = {
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
       ],
     },
+    {
+      // The browser must always check for a new service worker.
+      source: '/sw.js',
+      headers: [{ key: 'Cache-Control', value: 'no-cache' }],
+    },
   ],
 };
 export default config;
