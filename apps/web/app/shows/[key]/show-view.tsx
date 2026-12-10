@@ -89,7 +89,11 @@ export function ShowView({ id }: { id: string }) {
   const total = seasons[season - 1] ?? 0;
   const pages = Math.ceil(total / EPISODES_PER_PAGE);
   const label = (i: number) => {
-    const [first, last] = data.pages[i] ?? [0, 0];
+    // Places in the list, until the API sends episode numbers (or for an older API).
+    const [first, last] = data.pages?.[i] ?? [
+      i * EPISODES_PER_PAGE + 1,
+      Math.min(total, (i + 1) * EPISODES_PER_PAGE),
+    ];
     return first === last ? `Episode ${first}` : `Episodes ${first}–${last}`;
   };
   const href = (p: number) => `/shows/${id}?season=${season}&page=${p}`;
