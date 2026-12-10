@@ -32,7 +32,7 @@ export function WatchView() {
   const keepSlot = useCallback((slot: HTMLDivElement | null) => useWatch.setState({ slot }), []);
 
   useEffect(() => {
-    if (song) document.title = `${song.title} · AviXstream`;
+    if (song) document.title = `${song.title} · AviStream`;
   }, [song]);
 
   const missing = !id || (error instanceof ApiError && /NOT_FOUND|BAD_REQUEST/.test(error.code));

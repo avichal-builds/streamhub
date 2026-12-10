@@ -4,7 +4,7 @@ import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/configure-app.js';
-import { pickTracks } from '../src/modules/music/audius.provider.js';
+import { DESI_ARTISTS, pickTracks, takeTurns } from '../src/modules/music/audius.provider.js';
 
 const raw = {
   id: 'abc1',
@@ -30,7 +30,7 @@ describe('pickTracks', () => {
         seconds: 200,
         genre: 'Lo-Fi',
         artworkUrls: ['https://node.example/a.jpg', 'https://two.example/a.jpg'],
-        streamUrl: 'https://api.audius.co/v1/tracks/abc1/stream?app_name=StreamHub',
+        streamUrl: 'https://api.audius.co/v1/tracks/abc1/stream?app_name=AviStream',
         sourceUrl: 'https://audius.co/neem/slow-rain',
       },
     ]);
@@ -60,6 +60,13 @@ describe('pickTracks', () => {
   });
 });
 
+describe('takeTurns', () => {
+  it('takes one from each list in turn', () => {
+    expect(takeTurns([[1, 2, 3], [4], [5, 6]])).toEqual([1, 4, 5, 2, 6, 3]);
+    expect(takeTurns([])).toEqual([]);
+  });
+});
+
 describe('music routes', () => {
   let app: NestExpressApplication;
   beforeAll(async () => {
@@ -82,6 +89,19 @@ describe('music routes', () => {
     await get('search?q=slow%20rain').expect(200);
     expect(audius).toHaveBeenCalledTimes(1);
     expect(String(audius.mock.calls[0]![0])).toContain('is_verified=true');
+  });
+
+  it('lists desi artists and skips one that fails', async () => {
+    const audius = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (url) =>
+        String(url).includes('/users/handle/omernadeem/')
+          ? Response.json({ data: [raw] })
+          : new Response('down', { status: 500 }),
+      );
+    const res = await get('desi').expect(200);
+    expect(res.body.tracks.map((t: { title: string }) => t.title)).toEqual(['Slow Rain']);
+    expect(audius).toHaveBeenCalledTimes(DESI_ARTISTS.length);
   });
 
   it('answers 503 when the music source is down', async () => {

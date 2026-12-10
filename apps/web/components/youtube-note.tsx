@@ -16,7 +16,7 @@ export function YoutubeNote() {
       </a>
       ,{' '}
       <Link href="/privacy" className={link}>
-        AviXstream terms and privacy
+        AviStream terms and privacy
       </Link>
     </p>
   );

@@ -60,7 +60,7 @@ export function Navigation() {
         className="mb-8 hidden items-center gap-2.5 px-3 text-xl font-bold [font-stretch:112%] md:flex"
       >
         <Mark />
-        AviXstream
+        AviStream
       </Link>
       <ul className="grid grid-cols-7 md:block md:space-y-1">
         {items.map(({ href, label, Icon }) => (

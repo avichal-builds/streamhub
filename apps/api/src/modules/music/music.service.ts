@@ -1,7 +1,7 @@
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import type { MusicGenre, Track } from '@streamhub/shared';
 import { StaleCache } from '../../common/stale-cache.js';
-import { AudiusProvider } from './audius.provider.js';
+import { AudiusProvider, DESI_ARTISTS } from './audius.provider.js';
 
 const MINUTE = 60_000;
 
@@ -15,6 +15,11 @@ export class MusicService {
 
   trending(genre?: MusicGenre): Promise<Track[]> {
     return this.guard(this.charts.get(genre ?? '', () => this.audius.trending(genre)));
+  }
+
+  /** Hindi and Punjabi songs by verified independent artists. */
+  desi(): Promise<Track[]> {
+    return this.guard(this.charts.get('desi:', () => this.audius.byArtists(DESI_ARTISTS)));
   }
 
   search(text: string): Promise<Track[]> {

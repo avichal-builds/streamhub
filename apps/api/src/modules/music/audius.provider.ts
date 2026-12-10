@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 const API = 'https://api.audius.co/v1';
 /** Audius asks apps without an API key to identify themselves with a name. */
-const APP = 'app_name=StreamHub';
+const APP = 'app_name=AviStream';
 const TIMEOUT_MS = 8000;
 
 const httpsUrl = z.url({ protocol: /^https$/ });
@@ -86,6 +86,18 @@ export function pickTracks(raw: unknown[]): Track[] {
   });
 }
 
+/**
+ * Verified Hindi, Urdu and Punjabi artists on Audius, by handle. Their own songs, which they share
+ * there for free. Checked by hand on 2026-12-10; add more the same way.
+ */
+export const DESI_ARTISTS = ['omernadeem', 'pavdharia', 'vvekverma', 'lfreshthelion'];
+
+/** One song from each list in turn, so no single artist fills the top of the list. */
+export function takeTurns<T>(lists: T[][]): T[] {
+  const longest = Math.max(0, ...lists.map((list) => list.length));
+  return Array.from({ length: longest }, (_, i) => lists.flatMap((list) => list[i] ?? [])).flat();
+}
+
 /** Music from audius.co, streamed under the Audius Open Music License. */
 @Injectable()
 export class AudiusProvider {
@@ -107,6 +119,21 @@ export class AudiusProvider {
     const body = await this.fetch(`/search/full?${query}`);
     const schema = z.object({ data: z.object({ tracks: z.array(z.unknown()).nullish() }) });
     return pickTracks(schema.parse(body).data.tracks ?? []);
+  }
+
+  /** Songs by the given artists, taking turns. An artist that cannot be loaded is skipped. */
+  async byArtists(handles: string[]): Promise<Track[]> {
+    const lists = await Promise.allSettled(
+      handles.map(async (handle) => {
+        const body = await this.fetch(
+          `/users/handle/${encodeURIComponent(handle)}/tracks?limit=50`,
+        );
+        return pickTracks(z.object({ data: z.array(z.unknown()) }).parse(body).data);
+      }),
+    );
+    const found = lists.flatMap((list) => (list.status === 'fulfilled' ? [list.value] : []));
+    if (!found.length) throw new Error('No artist could be loaded');
+    return takeTurns(found);
   }
 
   private async fetch(path: string): Promise<unknown> {

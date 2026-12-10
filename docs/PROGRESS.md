@@ -4,7 +4,7 @@ _Last updated: 2026-12-10_
 
 ## Current position
 
-**Steps 1.1 to 1.4 done. Bollywood songs, full Hindi films (YouTube) and indie music (Audius) play on the website. Likes, playlists and watch history are saved to the account, and films continue where they were left. Web series and TV serials have their own section. Live since 2026-12-10 at https://streamhub-avichal.vercel.app (Vercel + Render + Neon, no card; [runbook](runbooks/live-free.md)). The site is called **AviXstream** for visitors (the repo keeps the name streamhub) and installs as an app (PWA) from the browser. Next: Step 1.5 (Android app).**
+**Steps 1.1 to 1.4 done. Bollywood songs, full Hindi films (YouTube) and indie music (Audius) play on the website. Likes, playlists and watch history are saved to the account, and films continue where they were left. Web series and TV serials have their own section. Live since 2026-12-10 at https://streamhub-avichal.vercel.app (Vercel + Render + Neon, no card; [runbook](runbooks/live-free.md)). The site is called **AviStream** for visitors (the repo keeps the name streamhub) and installs as an app (PWA) from the browser. Next: Step 1.5 (Android app).**
 
 ## Phase status
 
@@ -36,7 +36,7 @@ _Last updated: 2026-12-10_
 - Prisma pinned to `7.10.1` (npm `latest` is an 8.0 release candidate). Own zod validation pipe, because `nestjs-zod` does not support NestJS 12 yet.
 - [ADR-0002](adr/0002-music-from-audius.md): music from Audius, verified artists only.
 - [ADR-0003](adr/0003-bollywood-from-youtube.md): Bollywood songs and films through the official YouTube API and player.
-- 2026-12-10: visible name AviXstream (no app or company found with that name). Installable web app first: manifest, icons and a service worker that only shows an offline page. Nothing is cached, and YouTube videos are never stored or played in the background (YouTube terms). Play Store ($25) and Apple ($99/year) need the owner's approval.
+- 2026-12-10: visible name AviStream (no app or company found with that name). Installable web app first: manifest, icons and a service worker that only shows an offline page. Nothing is cached, and YouTube videos are never stored or played in the background (YouTube terms). Play Store ($25) and Apple ($99/year) need the owner's approval.
 
 ## Known gaps
 

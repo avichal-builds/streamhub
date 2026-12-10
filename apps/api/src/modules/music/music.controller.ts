@@ -24,6 +24,12 @@ export class MusicController {
     return { tracks: await this.music.trending(genre) };
   }
 
+  @Get('desi')
+  @ApiOperation({ summary: 'Hindi and Punjabi songs by verified independent artists' })
+  async desi(): Promise<{ tracks: Track[] }> {
+    return { tracks: await this.music.desi() };
+  }
+
   @Get('search')
   @ApiOperation({ summary: 'Search tracks by title or artist' })
   @ApiQuery({ name: 'q', type: String })

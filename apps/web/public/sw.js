@@ -1,5 +1,5 @@
 /* global self, caches, fetch, URL */
-// AviXstream service worker. It only shows a friendly page when there is no internet.
+// AviStream service worker. It only shows a friendly page when there is no internet.
 // Nothing else is cached: songs, films and API answers always come fresh from the network,
 // and YouTube videos are never stored (YouTube's terms).
 const CACHE = 'offline-v1';

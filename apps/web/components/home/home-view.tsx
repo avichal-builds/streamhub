@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { useShows } from '@/lib/shows';
 import { splitTitle, useSections } from '@/lib/songs';
 import { ContinueWatching } from '../continue-watching';
+import { DesiIndie } from '../desi-indie';
 import { InstallBanner } from '../install-app';
 import { MusicProblem } from '../music-status';
 import { countEpisodes, ShowCard } from '../show-card';
@@ -126,6 +127,9 @@ export function HomeView() {
         <a href="#shows" className={jump}>
           Shows
         </a>
+        <a href="#indie" className={jump}>
+          Indie
+        </a>
         <Link href="/search" aria-label="Search" className={`${jump} ml-auto md:hidden`}>
           <Search className="size-5" aria-hidden />
         </Link>
@@ -149,6 +153,10 @@ export function HomeView() {
           <SongRail key={section.key} section={section} href={`/?show=${section.key}`} />
         ))}
       </Block>
+
+      <div id="indie" className="scroll-mt-20 pt-4">
+        <DesiIndie more />
+      </div>
 
       <Block id="movies" title="Movies" link={{ href: '/movies', label: 'All movies' }}>
         {!movies.data && <RailLoading />}

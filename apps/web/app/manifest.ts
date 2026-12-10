@@ -4,8 +4,8 @@ import type { MetadataRoute } from 'next';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'AviXstream',
-    short_name: 'AviXstream',
+    name: 'AviStream',
+    short_name: 'AviStream',
     description: 'Bollywood songs, full movies and TV serials, free.',
     start_url: '/',
     scope: '/',

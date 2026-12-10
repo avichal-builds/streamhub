@@ -21,3 +21,10 @@ export const useTrackSearch = (text: string) =>
     queryFn: ({ signal }) => load(`search?q=${encodeURIComponent(text)}`, signal),
     enabled: text.length >= 2,
   });
+
+export const useDesi = () =>
+  useQuery({
+    queryKey: ['desi'],
+    queryFn: ({ signal }) => load('desi', signal),
+    staleTime: 30 * 60_000,
+  });

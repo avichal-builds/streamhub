@@ -19,18 +19,18 @@ const description = 'Bollywood songs, full movies and TV serials, free.';
 export const metadata: Metadata = {
   // Share previews (WhatsApp, Telegram, X) need full image addresses.
   metadataBase: new URL(site),
-  title: { default: 'AviXstream', template: '%s · AviXstream' },
+  title: { default: 'AviStream', template: '%s · AviStream' },
   description,
   openGraph: {
     type: 'website',
-    siteName: 'AviXstream',
-    title: 'AviXstream',
+    siteName: 'AviStream',
+    title: 'AviStream',
     description,
     locale: 'en_IN',
   },
-  twitter: { card: 'summary_large_image', title: 'AviXstream', description },
-  applicationName: 'AviXstream',
-  appleWebApp: { capable: true, title: 'AviXstream', statusBarStyle: 'black' },
+  twitter: { card: 'summary_large_image', title: 'AviStream', description },
+  applicationName: 'AviStream',
+  appleWebApp: { capable: true, title: 'AviStream', statusBarStyle: 'black' },
 };
 export const viewport: Viewport = { themeColor: '#0b0b0f' };
 

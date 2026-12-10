@@ -63,7 +63,7 @@ export function ShowView({ id }: { id: string }) {
   );
   const title = data?.show.title;
   useEffect(() => {
-    if (title) document.title = `${title} · AviXstream`;
+    if (title) document.title = `${title} · AviStream`;
   }, [title]);
   // On phones the chosen range can sit off screen in its row.
   useEffect(() => {

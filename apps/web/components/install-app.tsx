@@ -76,7 +76,7 @@ export function InstallBanner() {
     >
       <img src="/icon-192.png" alt="" className="size-11 shrink-0 rounded-xl" />
       <p className="min-w-0 flex-1 leading-snug">
-        <span className="block font-semibold">AviXstream app</span>
+        <span className="block font-semibold">AviStream app</span>
         <span className="block text-sm text-muted">
           {state === 'ios' ? (
             <>
@@ -111,7 +111,7 @@ export function InstallSection() {
   const { state } = useInstall();
   return (
     <section className="mt-10 max-w-xl rounded-2xl border border-line bg-raised p-5">
-      <h2 className="text-xl font-bold">AviXstream app</h2>
+      <h2 className="text-xl font-bold">AviStream app</h2>
       {state === 'installed' ? (
         <p className="mt-2 text-muted">The app is installed on this device.</p>
       ) : state === 'ready' ? (

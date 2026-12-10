@@ -4,6 +4,7 @@ import { MUSIC_GENRES } from '@streamhub/shared';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { TrackCard, TrackList } from '@/components/cards';
+import { DesiIndie } from '@/components/desi-indie';
 import { MusicProblem, TrackListLoading } from '@/components/music-status';
 import { useTrending } from '@/lib/music';
 
@@ -15,6 +16,11 @@ export function MusicBrowser() {
   const { data: tracks, isError, refetch } = useTrending(genre);
   return (
     <>
+      {!genre && (
+        <div className="mt-7">
+          <DesiIndie />
+        </div>
+      )}
       <nav aria-label="Genre" className="mt-7 mb-9 flex flex-wrap gap-2">
         {[undefined, ...MUSIC_GENRES].map((g) => (
           <Link
