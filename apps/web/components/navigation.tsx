@@ -1,6 +1,16 @@
 'use client';
 
-import { Clapperboard, Compass, House, Library, Music2, Search, Tv, UserRound } from 'lucide-react';
+import {
+  Clapperboard,
+  Compass,
+  Handshake,
+  House,
+  Library,
+  Music2,
+  Search,
+  Tv,
+  UserRound,
+} from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useSession } from '@/lib/session';
@@ -14,6 +24,7 @@ const items = [
   { href: '/explore', label: 'Explore', Icon: Compass },
   { href: '/library', label: 'Library', Icon: Library },
   { href: '/profile', label: 'Profile', Icon: UserRound },
+  { href: '/connect', label: 'Connect', Icon: Handshake },
 ];
 
 /** An A with an S across it, on the brand gradient. */
@@ -63,13 +74,13 @@ export function Navigation() {
         <Mark />
         AviStream
       </Link>
-      <ul className="grid grid-cols-8 md:block md:space-y-1">
+      <ul className="grid grid-cols-9 md:block md:space-y-1">
         {items.map(({ href, label, Icon }) => (
           <li key={href}>
             <Link
               href={href}
               aria-current={isActive(href) ? 'page' : undefined}
-              className="flex h-16 flex-col items-center justify-center gap-1 text-[11px] text-muted min-[400px]:text-xs transition-colors hover:text-text aria-[current=page]:text-text md:h-11 md:flex-row md:justify-start md:gap-3.5 md:rounded-lg md:px-3 md:text-base md:aria-[current=page]:bg-raised md:aria-[current=page]:font-semibold"
+              className="flex h-16 flex-col items-center justify-center gap-1 text-[10px] text-muted min-[400px]:text-xs transition-colors hover:text-text aria-[current=page]:text-text md:h-11 md:flex-row md:justify-start md:gap-3.5 md:rounded-lg md:px-3 md:text-base md:aria-[current=page]:bg-raised md:aria-[current=page]:font-semibold"
             >
               <Icon className="size-5" strokeWidth={isActive(href) ? 2.4 : 1.8} aria-hidden />
               {label}
