@@ -2,6 +2,6 @@
 export const AUTHOR = {
   name: 'Avichal Tiwari',
   linkedin: 'https://www.linkedin.com/in/avichal-tiwari-366730253/',
-  /** Add the portfolio address here and a button for it appears on the Connect page. */
-  portfolio: '',
+  /** Shown as a button on the Connect page. Leave empty to hide it. */
+  portfolio: 'https://portfolio.avichaltiwari.workers.dev/',
 } as const;

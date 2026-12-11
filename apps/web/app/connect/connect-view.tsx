@@ -5,28 +5,54 @@ import { type MouseEvent, useEffect, useRef, useState } from 'react';
 import { Reveal } from '@/components/home/reveal';
 import { AUTHOR } from '@/lib/author';
 
-const ROLES = ['an AI developer.', 'a builder of free things.', 'the maker of AviStream.'];
+const ROLES = [
+  'a Senior Magento developer.',
+  'an AI engineer for eCommerce.',
+  'the maker of AviStream.',
+];
 const SKILLS = [
+  'Magento 2',
+  'Adobe Commerce',
+  'Hyvä',
+  'PHP',
+  'AI agents',
+  'LLMs',
+  'Python',
+  'Git',
   'TypeScript',
   'NestJS',
   'Next.js',
-  'React',
   'Prisma',
   'PostgreSQL',
   'Tailwind CSS',
-  'REST APIs',
-  'PWA',
-  'Turborepo',
-  'pnpm',
-  'YouTube API',
-  'Audius API',
 ];
 const STATS = [
-  { to: 0, prefix: '₹', label: 'hosting bill' },
-  { to: 100, suffix: '+', label: 'automated tests' },
-  { to: 2, label: 'content sources' },
-  { to: 4636, label: 'episodes in the biggest show' },
+  { to: 5, suffix: '+', label: 'years building Magento stores' },
+  { to: 100, suffix: '+', label: 'automated tests in AviStream' },
+  { to: 0, prefix: '₹', label: 'AviStream hosting bill' },
+  { to: 4636, label: 'episodes in its biggest show' },
 ];
+const SERVICES = [
+  [
+    'Magento and Adobe Commerce',
+    'Audits, performance work and architecture advice for B2B, B2C, multi-store and Enterprise shops.',
+  ],
+  [
+    'AI agents and chatbots',
+    'Assistants for online stores that answer from the catalogue, orders and support tickets.',
+  ],
+  [
+    'LLMs inside Magento',
+    'Connecting language models to Magento through its APIs, catalogue and orders.',
+  ],
+  ['Custom development', 'Hyvä storefronts and integrations such as payments, SAP and Channable.'],
+] as const;
+const JOURNEY = [
+  ['2026 – now', 'Magento & AI Consultant', 'Sprinix Technolabs'],
+  ['2023 – now', 'Senior Magento Developer', 'Sprinix Technolabs, Lucknow'],
+  ['2022 – 2025', 'BCA, Computer Programming', 'Indira Gandhi National Open University'],
+  ['2019 – 2022', 'B.Com', 'Dr. Ram Manohar Lohia Awadh University'],
+] as const;
 const HABITS = [
   [
     'Original design',
@@ -211,10 +237,18 @@ export function ConnectView() {
         <Reveal>
           <h2 className="display text-4xl md:text-5xl">About me</h2>
           <p className="mt-5 max-w-[62ch] text-xl leading-relaxed text-muted">
-            I’m an <span className="text-text">AI developer</span> who likes turning an idea into
-            something anyone can open on their phone. AviStream is my own project: songs, full
-            movies, web series, TV serials and indie music in one free app, designed and built by me
-            step by step, from the first line of code to the live site.
+            I help eCommerce businesses build{' '}
+            <span className="text-text">faster Magento stores</span> and add{' '}
+            <span className="text-text">AI that actually sells</span>. I have shipped live stores
+            across the UK, France and Europe, and today I advise teams on architecture, performance
+            and integrations, and build AI agents connected to catalogue, orders and support.
+          </p>
+          <p className="mt-4 max-w-[62ch] text-xl leading-relaxed text-muted">
+            Away from client work I make AviStream: songs, full movies, web series, TV serials and
+            indie music in one free app, designed and built by me step by step.
+          </p>
+          <p className="mt-4 text-muted">
+            📍 Lucknow, India · open for consulting and freelance work
           </p>
         </Reveal>
 
@@ -229,6 +263,15 @@ export function ConnectView() {
               </li>
             ))}
           </ul>
+        </Reveal>
+
+        <Reveal>
+          <h2 className="display text-4xl md:text-5xl">How I can help</h2>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            {SERVICES.map(([title, text]) => (
+              <TiltCard key={title} title={title} text={text} />
+            ))}
+          </div>
         </Reveal>
 
         <Reveal>
@@ -248,7 +291,24 @@ export function ConnectView() {
         </Reveal>
 
         <Reveal>
-          <h2 className="display text-4xl md:text-5xl">How I build</h2>
+          <h2 className="display text-4xl md:text-5xl">Journey</h2>
+          <ol className="mt-6 space-y-5 border-l border-line pl-6">
+            {JOURNEY.map(([when, what, where]) => (
+              <li key={when + what} className="relative">
+                <span
+                  aria-hidden="true"
+                  className="absolute top-2 -left-[1.9rem] size-3 rounded-full bg-coral"
+                />
+                <p className="text-sm text-muted">{when}</p>
+                <p className="text-xl font-semibold">{what}</p>
+                <p className="text-muted">{where}</p>
+              </li>
+            ))}
+          </ol>
+        </Reveal>
+
+        <Reveal>
+          <h2 className="display text-4xl md:text-5xl">How I build AviStream</h2>
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
             {HABITS.map(([title, text]) => (
               <TiltCard key={title} title={title} text={text} />
@@ -261,17 +321,29 @@ export function ConnectView() {
             Let’s <span className="cn-gradient">connect</span>.
           </h2>
           <p className="mx-auto mt-4 max-w-[46ch] text-lg text-muted">
-            Found a bug, have an idea or want to build something together? Send me a message on
-            LinkedIn.
+            Need a faster Magento store, an AI assistant for your shop, or want to build something
+            together? Send me a message on LinkedIn or take a look at my portfolio.
           </p>
-          <a
-            href={AUTHOR.linkedin}
-            target="_blank"
-            rel="noreferrer"
-            className="cn-shimmer mt-8 inline-flex h-12 items-center rounded-full bg-text px-8 font-semibold text-ink transition-transform hover:-translate-y-0.5"
-          >
-            Message me on LinkedIn
-          </a>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <a
+              href={AUTHOR.linkedin}
+              target="_blank"
+              rel="noreferrer"
+              className="cn-shimmer inline-flex h-12 items-center rounded-full bg-text px-8 font-semibold text-ink transition-transform hover:-translate-y-0.5"
+            >
+              Message me on LinkedIn
+            </a>
+            {AUTHOR.portfolio && (
+              <a
+                href={AUTHOR.portfolio}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-12 items-center rounded-full border border-line px-8 font-semibold transition-transform hover:-translate-y-0.5 hover:bg-lifted"
+              >
+                See my portfolio
+              </a>
+            )}
+          </div>
         </Reveal>
       </div>
     </div>

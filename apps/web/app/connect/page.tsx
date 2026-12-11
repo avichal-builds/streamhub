@@ -4,7 +4,8 @@ import './connect.css';
 
 export const metadata: Metadata = {
   title: 'Connect with Avichal',
-  description: 'Avichal Tiwari, AI developer and the maker of AviStream.',
+  description:
+    'Avichal Tiwari: Senior Magento developer and AI engineer for eCommerce, and the maker of AviStream.',
 };
 
 export default function ConnectPage() {
