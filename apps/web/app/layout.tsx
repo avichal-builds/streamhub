@@ -3,6 +3,7 @@ import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { Navigation } from '@/components/navigation';
+import { SiteFooter } from '@/components/site-footer';
 import { InstallWatcher } from '@/components/install-app';
 import { NowPlaying } from '@/components/now-playing';
 import { PlayerAudio } from '@/components/player-audio';
@@ -49,6 +50,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           {/* Bottom padding leaves room for the player bar, plus the tab bar on phones. */}
           <main id="main" className="min-h-dvh overflow-x-clip pb-44 md:pl-52 md:pb-32">
             {children}
+            <SiteFooter />
           </main>
           <PlayerBar />
           <NowPlaying />
