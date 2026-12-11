@@ -31,6 +31,8 @@ export const metadata: Metadata = {
   },
   twitter: { card: 'summary_large_image', title: 'AviStream', description },
   applicationName: 'AviStream',
+  // Older iPhones only open the home-screen app full screen when this tag is present.
+  other: { 'apple-mobile-web-app-capable': 'yes' },
   appleWebApp: { capable: true, title: 'AviStream', statusBarStyle: 'black' },
 };
 export const viewport: Viewport = { themeColor: '#0b0b0f' };

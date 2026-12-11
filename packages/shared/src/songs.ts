@@ -1,10 +1,10 @@
 import type { Show } from './shows.js';
 
-/** A song, full film, episode or podcast on YouTube. Only ever played in YouTube's own embedded player. */
+/** A song, full film, episode, podcast or popular video on YouTube. Only ever played in YouTube's own embedded player. */
 export interface Song {
   /** YouTube video id */
   id: string;
-  kind: 'song' | 'movie' | 'episode' | 'podcast';
+  kind: 'song' | 'movie' | 'episode' | 'podcast' | 'video';
   title: string;
   channel: string;
   views: number;
@@ -25,5 +25,6 @@ export interface SongSearchResult {
   songs: Song[];
   movies: Song[];
   podcasts: Song[];
+  videos: Song[];
   shows: Show[];
 }

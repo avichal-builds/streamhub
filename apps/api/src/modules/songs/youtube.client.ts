@@ -67,6 +67,18 @@ const NOT_AN_EPISODE =
  * Full films count only from rights holders: films uploaded by others are often pirated.
  * Film channels also post songs and scenes; those are left out.
  */
+/**
+ * Videos from a most-popular list. They come from anyone, so films and episodes are never taken,
+ * only songs (music chart) and other videos from 90 seconds to 4 hours.
+ */
+function discoveredKind(title: string, seconds: number, category: string): Song['kind'] | null {
+  if (seconds < 90 || seconds > 4 * 3600) return null;
+  if (category === 'music') {
+    return seconds <= 12 * 60 && !NOT_A_SONG.test(title) ? 'song' : null;
+  }
+  return NOT_AN_EPISODE.test(title) || /#shorts?\b/i.test(title) ? null : 'video';
+}
+
 function kindOf(title: string, channelId: string, seconds: number): Song['kind'] | null {
   // Podcast channels also post short clips; only the full talks are kept.
   if (isPodcastChannel(channelId)) {
@@ -86,7 +98,7 @@ function kindOf(title: string, channelId: string, seconds: number): Song['kind']
 }
 
 /** Turns an API video into a row, or null when it is not a song or film that can play here. */
-export function toSongRow(raw: unknown): YoutubeSongCreateManyInput | null {
+export function toSongRow(raw: unknown, category?: string): YoutubeSongCreateManyInput | null {
   const parsed = videoSchema.safeParse(raw);
   if (!parsed.success) return null;
   const { id, snippet, contentDetails, statistics, status } = parsed.data;
@@ -99,7 +111,9 @@ export function toSongRow(raw: unknown): YoutubeSongCreateManyInput | null {
     !contentDetails.contentRating?.ytRating &&
     !region?.blocked?.includes('IN') &&
     (!region?.allowed || region.allowed.includes('IN'));
-  const kind = kindOf(snippet.title, snippet.channelId, seconds);
+  const kind = category
+    ? discoveredKind(snippet.title, seconds, category)
+    : kindOf(snippet.title, snippet.channelId, seconds);
   if (!playable || !kind || !snippet.thumbnails.medium) return null;
 
   // The first lines name the film and singers; after that come links and promotion.
@@ -118,6 +132,7 @@ export function toSongRow(raw: unknown): YoutubeSongCreateManyInput | null {
     thumbnail: snippet.thumbnails.medium.url,
     thumbnailLarge: snippet.thumbnails.maxres?.url ?? null,
     publishedAt: snippet.publishedAt,
+    ...(category && { category }),
   };
 }
 
@@ -178,7 +193,7 @@ export class YoutubeClient {
   }
 
   /** Details for up to 50 videos. Leaves out any that cannot play in our page. */
-  async songs(ids: string[]): Promise<YoutubeSongCreateManyInput[]> {
+  async songs(ids: string[], category?: string): Promise<YoutubeSongCreateManyInput[]> {
     if (!ids.length) return [];
     const body = await this.get('videos', {
       part: 'snippet,contentDetails,statistics,status',
@@ -186,7 +201,26 @@ export class YoutubeClient {
       maxResults: PAGE,
     });
     const { items } = z.object({ items: z.array(z.unknown()) }).parse(body);
-    return items.flatMap((item) => toSongRow(item) ?? []);
+    return items.flatMap((item) => toSongRow(item, category) ?? []);
+  }
+
+  /** One page of YouTube's most-popular list in India for one category. */
+  async popular(categoryId: string, category: string, pageToken?: string | null) {
+    const body = await this.get('videos', {
+      part: 'snippet,contentDetails,statistics,status',
+      chart: 'mostPopular',
+      regionCode: 'IN',
+      videoCategoryId: categoryId,
+      maxResults: PAGE,
+      ...(pageToken && { pageToken }),
+    });
+    const page = z
+      .object({ items: z.array(z.unknown()), nextPageToken: z.string().nullish() })
+      .parse(body);
+    return {
+      songs: page.items.flatMap((item) => toSongRow(item, category) ?? []),
+      nextPageToken: page.nextPageToken ?? null,
+    };
   }
 
   private async get(path: string, query: Record<string, string>): Promise<unknown> {

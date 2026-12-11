@@ -10,6 +10,12 @@ import type { YoutubeSongCreateManyInput } from '../../generated/prisma/models.j
 import { PrismaService } from '../../infra/prisma.service.js';
 import { namesShow, SHOWS, type ShowSource } from './shows.catalogue.js';
 import { byEpisodeNumber, inWatchingOrder } from './shows.order.js';
+import {
+  DISCOVER_CATEGORIES,
+  DISCOVER_KEEP,
+  DISCOVER_MIN_VIEWS,
+  DISCOVER_PAGES,
+} from './discover.js';
 import { LABEL_CHANNELS, minViewsOf } from './youtube.channels.js';
 import { YoutubeClient, YoutubeError } from './youtube.client.js';
 
@@ -101,7 +107,9 @@ export class YoutubeSyncService implements OnApplicationBootstrap, OnModuleDestr
 
   private async next(): Promise<boolean> {
     if (await this.syncShow()) return true;
-    if (!(await this.refreshOldest()) && !(await this.step())) return false;
+    if (!(await this.refreshOldest()) && !(await this.discover()) && !(await this.step())) {
+      return false;
+    }
     this.termsChanged = true;
     return true;
   }
@@ -198,17 +206,81 @@ export class YoutubeSyncService implements OnApplicationBootstrap, OnModuleDestr
     const due = await this.prisma.youtubeSong.findMany({
       where: { refreshedAt: { lt: new Date(Date.now() - REFRESH_AFTER) } },
       orderBy: { refreshedAt: 'asc' },
-      select: { id: true },
+      select: { id: true, category: true },
       take: 50,
     });
     if (!due.length) return false;
     const ids = due.map((song) => song.id);
-    const songs = await this.youtube.songs(ids);
+    // Videos found through a most-popular list are read again the same way, or they would be dropped.
+    const groups = new Map<string, string[]>();
+    for (const { id, category } of due) {
+      groups.set(category ?? '', [...(groups.get(category ?? '') ?? []), id]);
+    }
+    const songs = (
+      await Promise.all(
+        [...groups].map(([category, rows]) => this.youtube.songs(rows, category || undefined)),
+      )
+    ).flat();
     const found = new Set(songs.map((song) => song.id));
     const gone = ids.filter((id) => !found.has(id));
     await this.prisma.youtubeSong.deleteMany({ where: { id: { in: gone } } });
     await this.save(songs);
     return true;
+  }
+
+  /**
+   * Once a day per category, copies the videos of YouTube's most-popular list for India that have
+   * 10 lakh views or more. Videos we already have stay as they are. Returns false when none is due.
+   */
+  async discover(): Promise<boolean> {
+    const saved = new Map(
+      (
+        await this.prisma.youtubeChannelSync.findMany({
+          where: { channelId: { startsWith: 'popular:' } },
+        })
+      ).map((s) => [s.channelId, s.newestAt]),
+    );
+    const category = DISCOVER_CATEGORIES.find((c) => {
+      const last = saved.get(`popular:${c.key}`);
+      return !last || Date.now() - last.getTime() > DAY;
+    });
+    if (!category) return false;
+    try {
+      let pageToken: string | null = null;
+      for (let page = 0; page < DISCOVER_PAGES; page++) {
+        const found: { songs: YoutubeSongCreateManyInput[]; nextPageToken: string | null } =
+          await this.youtube.popular(category.id, category.key, pageToken);
+        const wanted = found.songs.filter((song) => Number(song.views) >= DISCOVER_MIN_VIEWS);
+        const have = new Set(
+          (
+            await this.prisma.youtubeSong.findMany({
+              where: { id: { in: wanted.map((song) => song.id) } },
+              select: { id: true },
+            })
+          ).map((song) => song.id),
+        );
+        await this.save(wanted.filter((song) => !have.has(song.id)));
+        pageToken = found.nextPageToken;
+        if (!pageToken) break;
+      }
+      await this.trimCategory(category.key);
+    } catch (error) {
+      // Some lists are not offered; try again tomorrow instead of every ten minutes.
+      this.logger.warn(
+        `Popular ${category.key}: ${error instanceof Error ? error.message : error}`,
+      );
+    }
+    await this.update(`popular:${category.key}`, { newestAt: new Date() });
+    return true;
+  }
+
+  /** Keeps the `keep` most viewed found videos of a category and removes the rest. */
+  async trimCategory(category: string, keep = DISCOVER_KEEP): Promise<void> {
+    await this.prisma.$executeRaw`
+      DELETE FROM youtube_songs
+      WHERE category = ${category} AND NOT official AND id NOT IN (
+        SELECT id FROM youtube_songs WHERE category = ${category} AND NOT official
+        ORDER BY views DESC LIMIT ${keep})`;
   }
 
   /** Fetches one page for the channel that needs it most. Returns false when all are up to date. */

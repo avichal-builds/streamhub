@@ -79,6 +79,30 @@ describe('toSongRow', () => {
     expect(kindIn('UCsomeone', 'PT1H5M')).toBeUndefined();
   });
 
+  it('takes videos from popular lists by their own rules', () => {
+    const popular = (category: string, duration: string, title = 'My Big Vlog') =>
+      toSongRow(
+        {
+          ...video,
+          snippet: { ...video.snippet, channelId: 'UCsomeone', title },
+          contentDetails: { duration },
+        },
+        category,
+      );
+    expect(popular('vlogs', 'PT25M')).toMatchObject({
+      kind: 'video',
+      category: 'vlogs',
+      official: false,
+    });
+    expect(popular('music', 'PT4M', 'Big Hit (Official Video)')?.kind).toBe('song');
+    expect(popular('vlogs', 'PT45S')).toBeNull(); // a short
+    expect(popular('vlogs', 'PT5H')).toBeNull();
+    expect(popular('vlogs', 'PT20M', 'Movie Trailer')).toBeNull();
+    expect(popular('vlogs', 'PT3M', 'Funny clip #shorts')).toBeNull();
+    expect(popular('music', 'PT1H', 'Big Hit')).toBeNull();
+    expect(toSongRow(video)).not.toHaveProperty('category');
+  });
+
   it('ignores filler words in a search', () => {
     expect(stripFiller('sholay full movie')).toBe('sholay');
     expect(stripFiller('full movie')).toBe('full movie');
@@ -96,7 +120,13 @@ describe('songs', () => {
   let app: NestExpressApplication;
   let prisma: PrismaService;
   let sync: YoutubeSyncService;
-  const youtube = { enabled: true, songs: vi.fn(), uploads: vi.fn(), search: vi.fn() };
+  const youtube = {
+    enabled: true,
+    songs: vi.fn(),
+    uploads: vi.fn(),
+    search: vi.fn(),
+    popular: vi.fn(),
+  };
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({ imports: [AppModule] })
@@ -253,6 +283,16 @@ describe('songs', () => {
         snippet: { ...video.snippet, ...own('katha'), title: 'Ram Katha Day 1' },
         contentDetails: { duration: 'PT3H' },
       })!,
+      toSongRow(
+        {
+          ...video,
+          id: 'aaaaaaaaaa5',
+          snippet: { ...video.snippet, channelId: 'UCsomeone', title: 'Delhi Vlog' },
+          contentDetails: { duration: 'PT20M' },
+          statistics: { viewCount: '3000000' },
+        },
+        'vlogs',
+      )!,
     ]);
     const { sections } = (await get('/explore').expect(200)).body;
     const found = Object.fromEntries(
@@ -266,9 +306,94 @@ describe('songs', () => {
       bhakti: ['aaaaaaaaaa2'],
       punjabi: ['aaaaaaaaaa3'],
       katha: ['aaaaaaaaaa4'],
+      'popular-vlogs': ['aaaaaaaaaa5'],
     });
     const res = await get('/search?q=startup%20journey').expect(200);
     expect(res.body.podcasts.map((s: { id: string }) => s.id)).toEqual(['aaaaaaaaaa1']);
     expect(res.body.songs).toHaveLength(0);
+  });
+
+  it('copies popular videos with 10 lakh views or more and leaves known ones alone', async () => {
+    const other = { channelId: 'UCsomeone', channelTitle: 'Someone' };
+    const vlog = (id: string, views: number) =>
+      toSongRow(
+        {
+          ...video,
+          id,
+          snippet: { ...video.snippet, ...other, title: `Vlog ${id}` },
+          contentDetails: { duration: 'PT20M' },
+          statistics: { viewCount: String(views) },
+        },
+        'entertainment',
+      )!;
+    await sync.save([row('aaaaaaaaaa9')]); // already known, from a label
+    youtube.popular.mockResolvedValue({
+      songs: [
+        vlog('bbbbbbbbbb1', 2_500_000),
+        vlog('bbbbbbbbbb2', 900_000),
+        vlog('aaaaaaaaaa9', 5_000_000),
+      ],
+      nextPageToken: null,
+    });
+    expect(await sync.discover()).toBe(true);
+    const saved = await prisma.youtubeSong.findMany({ orderBy: { id: 'asc' } });
+    expect(saved.map((s) => [s.id, s.category, s.official])).toEqual([
+      ['aaaaaaaaaa9', null, true],
+      ['bbbbbbbbbb1', 'entertainment', false],
+    ]);
+    expect(youtube.popular).toHaveBeenCalledWith('24', 'entertainment', null);
+    expect(youtube.popular).toHaveBeenCalledTimes(1); // the first category only
+  });
+
+  it('keeps only the most viewed found videos of a category', async () => {
+    const make = (id: string, views: number) =>
+      toSongRow(
+        {
+          ...video,
+          id,
+          snippet: { ...video.snippet, channelId: 'UCsomeone', title: `Vlog ${id}` },
+          contentDetails: { duration: 'PT20M' },
+          statistics: { viewCount: String(views) },
+        },
+        'vlogs',
+      )!;
+    await sync.save([make('cccccccccc1', 3_000_000), make('cccccccccc2', 1_000_000)]);
+    await sync.trimCategory('vlogs', 1);
+    expect((await prisma.youtubeSong.findMany()).map((s) => s.id)).toEqual(['cccccccccc1']);
+  });
+
+  it('finds popular videos in search, but not among songs', async () => {
+    await sync.save([
+      toSongRow(
+        {
+          ...video,
+          id: 'dddddddddd1',
+          snippet: { ...video.snippet, channelId: 'UCsomeone', title: 'Delhi Street Food Vlog' },
+          contentDetails: { duration: 'PT20M' },
+          statistics: { viewCount: '3000000' },
+        },
+        'vlogs',
+      )!,
+    ]);
+    const res = await get('/search?q=street%20food').expect(200);
+    expect(res.body.videos.map((s: { id: string }) => s.id)).toEqual(['dddddddddd1']);
+    expect(res.body.songs).toHaveLength(0);
+  });
+
+  it('renews a popular video the same way it was found', async () => {
+    const found = toSongRow(
+      {
+        ...video,
+        id: 'eeeeeeeeee1',
+        snippet: { ...video.snippet, channelId: 'UCsomeone', title: 'Big Vlog' },
+        contentDetails: { duration: 'PT20M' },
+      },
+      'vlogs',
+    )!;
+    await sync.save([{ ...found, refreshedAt: new Date(Date.now() - 26 * DAY) }]);
+    youtube.songs.mockResolvedValue([found]);
+    expect(await sync.refreshOldest()).toBe(true);
+    expect(youtube.songs).toHaveBeenCalledWith(['eeeeeeeeee1'], 'vlogs');
+    expect(await prisma.youtubeSong.count()).toBe(1);
   });
 });

@@ -3,6 +3,7 @@ import type { Song, SongSearchResult, SongSection } from '@streamhub/shared';
 import { StaleCache } from '../../common/stale-cache.js';
 import { Prisma, type YoutubeSong } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infra/prisma.service.js';
+import { DISCOVER_CATEGORIES } from './discover.js';
 import { channelIds } from './youtube.channels.js';
 import { YoutubeClient, YoutubeError } from './youtube.client.js';
 import { MAX_AGE_MS, YoutubeSyncService } from './youtube-sync.service.js';
@@ -151,18 +152,25 @@ export class SongsService {
       ['katha', 'Katha and pravachan', () => this.mix(this.longTalks('katha'), 150, 24)],
       ['bhakti', 'Bhajan and aarti', () => this.category(category('bhakti'))],
       ['punjabi', 'Punjabi', () => this.category(category('punjabi'))],
+      // Popular in India: videos with 10 lakh views or more, found through YouTube's own lists.
+      ...DISCOVER_CATEGORIES.map((c): SectionPlan => [
+        `popular-${c.key}`,
+        c.title,
+        () => this.mix(Prisma.sql`category = ${c.key}`, 100, 24, true),
+      ]),
     ]);
   }
 
   async search(text: string): Promise<Videos> {
     const name = stripFiller(text);
     const run = async (words: string): Promise<Videos> => {
-      const [songs, movies, podcasts] = await Promise.all([
+      const [songs, movies, podcasts, videos] = await Promise.all([
         this.find(words, 'song', 60),
         this.find(words, 'movie', 40),
         this.find(words, 'podcast', 30),
+        this.find(words, 'video', 30),
       ]);
-      return { songs, movies, podcasts };
+      return { songs, movies, podcasts, videos };
     };
     // "tum hee ho" and "tum hi ho" are the same song: try the plainer spelling first.
     const plain = name.replace(/ee/gi, 'i').replace(/oo/gi, 'u');
@@ -205,9 +213,10 @@ export class SongsService {
   private async find(text: string, kind: Song['kind'], limit: number): Promise<Song[]> {
     const query = toPrefixQuery(text);
     if (!query) return [];
-    // Songs saved from earlier YouTube searches count here: somebody looked for them by name.
+    // Songs saved from earlier YouTube searches and videos from the popular lists count here.
     // Films from other uploaders stay out, because those are often pirated.
-    const where = Prisma.sql`kind = ${kind} AND ${kind === 'song' ? this.fresh() : this.listed()}`;
+    const open = kind === 'song' || kind === 'video';
+    const where = Prisma.sql`kind = ${kind} AND ${open ? this.fresh() : this.listed()}`;
     const rows = await this.prisma.$queryRaw<SongRow[]>`
       SELECT ${COLUMNS} FROM youtube_songs
       WHERE ${DOCUMENT} @@ to_tsquery('simple', ${query}) AND ${where}
@@ -285,7 +294,12 @@ export class SongsService {
           ' || ',
         )})`
       : Prisma.sql`channel_id = ${song.channelId}`;
-    return this.mix(Prisma.sql`${match} AND kind = ${song.kind} AND id <> ${id}`, 80, 24);
+    return this.mix(
+      Prisma.sql`${match} AND kind = ${song.kind} AND id <> ${id}`,
+      80,
+      24,
+      song.category !== null,
+    );
   }
 
   private async cached(name: string, plan: SectionPlan[]): Promise<SongSection[]> {
@@ -345,10 +359,16 @@ export class SongsService {
   }
 
   /** Takes the `pool` most viewed matches and shows `limit` of them, reshuffled daily. */
-  private async mix(where: Prisma.Sql, pool: number, limit: number): Promise<Song[]> {
+  private async mix(
+    where: Prisma.Sql,
+    pool: number,
+    limit: number,
+    anyUploader = false,
+  ): Promise<Song[]> {
     const rows = await this.prisma.$queryRaw<SongRow[]>`
       SELECT * FROM (
-        SELECT ${COLUMNS} FROM youtube_songs WHERE ${where} AND ${this.listed()}
+        SELECT ${COLUMNS} FROM youtube_songs
+        WHERE ${where} AND ${anyUploader ? this.fresh() : this.listed()}
         ORDER BY views DESC LIMIT ${pool}
       ) popular
       ORDER BY md5(id || current_date::text) LIMIT ${limit}`;

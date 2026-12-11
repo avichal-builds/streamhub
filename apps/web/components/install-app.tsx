@@ -27,7 +27,10 @@ export function InstallWatcher() {
       useInstall.setState({ state: 'installed' });
       return;
     }
-    const iPhone = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    // Newer iPads call themselves a Mac, but a Mac has no touch screen.
+    const iPhone =
+      /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     if (iPhone) useInstall.setState({ state: 'ios' });
     const offer = (event: Event) => {
       event.preventDefault();
