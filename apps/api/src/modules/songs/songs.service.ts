@@ -116,7 +116,7 @@ type SectionPlan = [key: string, title: string, load: () => Promise<Song[]>];
 @Injectable()
 export class SongsService {
   private readonly logger = new Logger(SongsService.name);
-  private readonly sections = new StaleCache<SongSection[]>(10 * 60_000, 2);
+  private readonly sections = new StaleCache<SongSection[]>(10 * 60_000, 3);
   private readonly liveSearches = new StaleCache<string[]>(24 * 3_600_000, 500);
 
   constructor(
@@ -142,14 +142,27 @@ export class SongsService {
     ]);
   }
 
+  /** Podcasts, bhajans and Punjabi songs: channels picked by hand, videos with 1 lakh views or more. */
+  explore(): Promise<SongSection[]> {
+    const category = (key: string) => CATEGORIES.find((c) => c.key === key)!;
+    return this.cached('explore', [
+      ['podcasts', 'Podcasts', () => this.mix(this.longTalks('podcasts'), 150, 24)],
+      ['new-podcasts', 'New podcasts', () => this.newPodcasts()],
+      ['katha', 'Katha and pravachan', () => this.mix(this.longTalks('katha'), 150, 24)],
+      ['bhakti', 'Bhajan and aarti', () => this.category(category('bhakti'))],
+      ['punjabi', 'Punjabi', () => this.category(category('punjabi'))],
+    ]);
+  }
+
   async search(text: string): Promise<Videos> {
     const name = stripFiller(text);
     const run = async (words: string): Promise<Videos> => {
-      const [songs, movies] = await Promise.all([
+      const [songs, movies, podcasts] = await Promise.all([
         this.find(words, 'song', 60),
         this.find(words, 'movie', 40),
+        this.find(words, 'podcast', 30),
       ]);
-      return { songs, movies };
+      return { songs, movies, podcasts };
     };
     // "tum hee ho" and "tum hi ho" are the same song: try the plainer spelling first.
     const plain = name.replace(/ee/gi, 'i').replace(/oo/gi, 'u');
@@ -289,6 +302,19 @@ export class SongsService {
 
   private movies(pattern = ''): Promise<Song[]> {
     return this.mix(Prisma.sql`kind = 'movie' AND title ~* ${pattern} AND ${IN_HINDI}`, 120, 24);
+  }
+
+  /** Long talks from the channels of one kind ('podcasts' or 'katha'). */
+  private longTalks(kind: 'podcasts' | 'katha'): Prisma.Sql {
+    return Prisma.sql`kind = 'podcast' AND channel_id IN (${Prisma.join(channelIds(kind))})`;
+  }
+
+  private async newPodcasts(): Promise<Song[]> {
+    const rows = await this.prisma.$queryRaw<SongRow[]>`
+      SELECT ${COLUMNS} FROM youtube_songs
+      WHERE ${this.longTalks('podcasts')} AND ${this.listed()}
+      ORDER BY published_at DESC LIMIT 24`;
+    return rows.map(toSong);
   }
 
   private async newMovies(): Promise<Song[]> {

@@ -10,7 +10,7 @@ import type { YoutubeSongCreateManyInput } from '../../generated/prisma/models.j
 import { PrismaService } from '../../infra/prisma.service.js';
 import { namesShow, SHOWS, type ShowSource } from './shows.catalogue.js';
 import { byEpisodeNumber, inWatchingOrder } from './shows.order.js';
-import { LABEL_CHANNELS } from './youtube.channels.js';
+import { LABEL_CHANNELS, minViewsOf } from './youtube.channels.js';
 import { YoutubeClient, YoutubeError } from './youtube.client.js';
 
 const HOUR = 3_600_000;
@@ -224,7 +224,7 @@ export class YoutubeSyncService implements OnApplicationBootstrap, OnModuleDestr
     const stale = states.find((s) => older(s.sync?.newestAt, NEWEST_EVERY));
     if (stale) {
       const { songs } = await this.youtube.uploads(stale.channel.id);
-      await this.save(songs);
+      await this.save(popular(stale.channel.id, songs));
       await this.update(stale.channel.id, { newestAt: new Date() });
       return true;
     }
@@ -246,7 +246,7 @@ export class YoutubeSyncService implements OnApplicationBootstrap, OnModuleDestr
       }
       throw error;
     }
-    await this.save(page.songs);
+    await this.save(popular(channel.id, page.songs));
     const pagesDone = (sync?.pagesDone ?? 0) + 1;
     if (page.nextPageToken && pagesDone < channel.maxPages) {
       await this.update(channel.id, { nextPageToken: page.nextPageToken, pagesDone });
@@ -276,4 +276,10 @@ export class YoutubeSyncService implements OnApplicationBootstrap, OnModuleDestr
       update: data,
     });
   }
+}
+
+/** Leaves out videos with fewer views than the channel's minimum (none for most channels). */
+function popular(channelId: string, songs: YoutubeSongCreateManyInput[]) {
+  const min = minViewsOf(channelId);
+  return min ? songs.filter((song) => Number(song.views) >= min) : songs;
 }

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { ENV, type Env } from '../../config/env.js';
 import type { YoutubeSongCreateManyInput } from '../../generated/prisma/models.js';
 import { isShowChannel } from './shows.catalogue.js';
-import { isMovieChannel, isOfficial } from './youtube.channels.js';
+import { isMovieChannel, isOfficial, isPodcastChannel } from './youtube.channels.js';
 
 const API = 'https://www.googleapis.com/youtube/v3';
 const PAGE = '50';
@@ -68,6 +68,11 @@ const NOT_AN_EPISODE =
  * Film channels also post songs and scenes; those are left out.
  */
 function kindOf(title: string, channelId: string, seconds: number): Song['kind'] | null {
+  // Podcast channels also post short clips; only the full talks are kept.
+  if (isPodcastChannel(channelId)) {
+    const full = seconds >= 15 * 60 && seconds <= 4 * 3600;
+    return full && !NOT_AN_EPISODE.test(title) ? 'podcast' : null;
+  }
   if (isShowChannel(channelId) && seconds >= 8 * 60) {
     return seconds <= 4 * 3600 && !NOT_AN_EPISODE.test(title) ? 'episode' : null;
   }

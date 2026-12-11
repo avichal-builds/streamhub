@@ -64,6 +64,21 @@ describe('toSongRow', () => {
     expect(film(movies.id, 'Beedi', 'PT4M')).toBeUndefined();
   });
 
+  it('keeps full talks from podcast and katha channels only', () => {
+    const podcast = LABEL_CHANNELS.find((c) => c.kind === 'podcasts')!;
+    const kindIn = (channelId: string, duration: string, title = 'Startup Founder | Podcast') =>
+      toSongRow({
+        ...video,
+        snippet: { ...video.snippet, channelId, title },
+        contentDetails: { duration },
+      })?.kind;
+    expect(kindIn(podcast.id, 'PT1H5M')).toBe('podcast');
+    expect(kindIn(podcast.id, 'PT6M')).toBeUndefined(); // a clip
+    expect(kindIn(podcast.id, 'PT30M', 'Episode Trailer')).toBeUndefined();
+    expect(kindIn(podcast.id, 'PT6H')).toBeUndefined();
+    expect(kindIn('UCsomeone', 'PT1H5M')).toBeUndefined();
+  });
+
   it('ignores filler words in a search', () => {
     expect(stripFiller('sholay full movie')).toBe('sholay');
     expect(stripFiller('full movie')).toBe('full movie');
@@ -195,5 +210,65 @@ describe('songs', () => {
     expect(await sync.step()).toBe(true);
     expect(youtube.uploads).toHaveBeenCalledWith(label.id, 'PAGE2');
     expect(await sync.step()).toBe(false);
+  });
+
+  it('copies only videos above the channel minimum', async () => {
+    const bhakti = LABEL_CHANNELS.find((c) => c.kind === 'bhakti' && c.minViews)!;
+    const newestAt = new Date();
+    await prisma.youtubeChannelSync.createMany({
+      data: LABEL_CHANNELS.map((c) => ({
+        channelId: c.id,
+        newestAt,
+        fullSyncedAt: c === bhakti ? null : newestAt,
+        nextPageToken: null,
+      })),
+    });
+    const own = { channelId: bhakti.id, channelTitle: bhakti.name };
+    youtube.uploads.mockResolvedValue({
+      songs: [
+        { ...row('aaaaaaaaaa1', own), views: 250_000 },
+        { ...row('aaaaaaaaaa2', own), views: 99_999 },
+      ],
+      nextPageToken: null,
+    });
+    expect(await sync.step()).toBe(true);
+    expect((await prisma.youtubeSong.findMany()).map((s) => s.id)).toEqual(['aaaaaaaaaa1']);
+  });
+
+  it('lists podcasts, bhajans and Punjabi songs on the explore page and in search', async () => {
+    const byKind = (kind: string) => LABEL_CHANNELS.find((c) => c.kind === kind)!;
+    const own = (kind: string) => ({ channelId: byKind(kind).id, channelTitle: byKind(kind).name });
+    await sync.save([
+      toSongRow({
+        ...video,
+        id: 'aaaaaaaaaa1',
+        snippet: { ...video.snippet, ...own('podcasts'), title: 'Startup Journey | Podcast' },
+        contentDetails: { duration: 'PT1H' },
+      })!,
+      row('aaaaaaaaaa2', { ...own('bhakti'), title: 'Hanuman Chalisa Bhajan' }),
+      row('aaaaaaaaaa3', { ...own('punjabi'), title: 'Punjabi Dhol Beats' }),
+      toSongRow({
+        ...video,
+        id: 'aaaaaaaaaa4',
+        snippet: { ...video.snippet, ...own('katha'), title: 'Ram Katha Day 1' },
+        contentDetails: { duration: 'PT3H' },
+      })!,
+    ]);
+    const { sections } = (await get('/explore').expect(200)).body;
+    const found = Object.fromEntries(
+      sections.map((s: { key: string; songs: { id: string }[] }) => [
+        s.key,
+        s.songs.map((song) => song.id),
+      ]),
+    );
+    expect(found).toMatchObject({
+      podcasts: ['aaaaaaaaaa1'],
+      bhakti: ['aaaaaaaaaa2'],
+      punjabi: ['aaaaaaaaaa3'],
+      katha: ['aaaaaaaaaa4'],
+    });
+    const res = await get('/search?q=startup%20journey').expect(200);
+    expect(res.body.podcasts.map((s: { id: string }) => s.id)).toEqual(['aaaaaaaaaa1']);
+    expect(res.body.songs).toHaveLength(0);
   });
 });

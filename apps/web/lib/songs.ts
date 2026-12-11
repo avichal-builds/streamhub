@@ -9,7 +9,7 @@ async function load<T>(path: string, signal?: AbortSignal): Promise<T> {
   throw new ApiError(body?.error?.message ?? 'Songs request failed', body?.error?.code ?? 'ERROR');
 }
 
-export const useSections = (page: 'home' | 'movies') =>
+export const useSections = (page: 'home' | 'movies' | 'explore') =>
   useQuery({
     queryKey: ['sections', page],
     queryFn: ({ signal }) => load<{ sections: SongSection[] }>(`/${page}`, signal),

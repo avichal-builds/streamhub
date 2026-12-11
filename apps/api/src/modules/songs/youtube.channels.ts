@@ -1,10 +1,14 @@
 export interface LabelChannel {
   id: string;
   name: string;
-  kind: 'hindi' | 'punjabi' | 'bhakti' | 'movies';
+  kind: 'hindi' | 'punjabi' | 'bhakti' | 'movies' | 'podcasts' | 'katha';
   /** Pages of 50 uploads to copy. YouTube lists 20,000 uploads (400 pages) at most. */
   maxPages: number;
+  /** Videos with fewer views are not copied. Keeps big channels to what people really watch. */
+  minViews?: number;
 }
+
+const POPULAR = 100_000;
 
 /** Official channels of music labels and film rights holders, found by handle on 2026-12-07. */
 export const LABEL_CHANNELS: LabelChannel[] = [
@@ -40,6 +44,150 @@ export const LABEL_CHANNELS: LabelChannel[] = [
   { id: 'UC3XBkDeCVXCoCofFgfUZXGw', name: 'Karan Aujla', kind: 'punjabi', maxPages: 3 },
   { id: 'UC9ChdqQRCaZmTCwSJ49tcbw', name: 'Sidhu Moose Wala', kind: 'punjabi', maxPages: 3 },
   { id: 'UCsaXTlOmt0o9aGeC_n_r8VQ', name: 'AP Dhillon', kind: 'punjabi', maxPages: 2 },
+  // Bhajan and aarti channels, then katha and pravachan channels (long talks, kept as 'podcast').
+  // Only videos with 1 lakh views or more (2026-12-11).
+  {
+    id: 'UCsjMAEPcv7-oNGHtRU9Vg6w',
+    name: 'BhaktiPath',
+    kind: 'katha',
+    maxPages: 45,
+    minViews: POPULAR,
+  },
+  {
+    id: 'UCEk1jBxAl6fe-_G37G7huQA',
+    name: 'Bhajan Marg',
+    kind: 'katha',
+    maxPages: 40,
+    minViews: POPULAR,
+  },
+  {
+    id: 'UCHq7ZxlzRRXimaBmk5QAxSQ',
+    name: 'Devkinandan Thakur Ji',
+    kind: 'katha',
+    maxPages: 40,
+    minViews: POPULAR,
+  },
+  {
+    id: 'UCUCp-8fHFRw50J4eUIMJtNQ',
+    name: 'Aastha Bhajan',
+    kind: 'bhakti',
+    maxPages: 40,
+    minViews: POPULAR,
+  },
+  {
+    id: 'UC6vQRTCxutg6fJLUGkDKynQ',
+    name: 'Saregama Bhakti',
+    kind: 'bhakti',
+    maxPages: 60,
+    minViews: POPULAR,
+  },
+  {
+    id: 'UC7ZivIYRB0fMSGh-THcTYbw',
+    name: 'Shemaroo Bhakti',
+    kind: 'bhakti',
+    maxPages: 60,
+    minViews: POPULAR,
+  },
+  {
+    id: 'UCfzYE5p3KDmRQKUpOLz1_tw',
+    name: 'Bhajan India',
+    kind: 'bhakti',
+    maxPages: 60,
+    minViews: POPULAR,
+  },
+  // Punjabi singers and labels, same rule.
+  {
+    id: 'UCAUc4uIb7ggcjfwZPupDwrA',
+    name: 'Gurdas Maan',
+    kind: 'punjabi',
+    maxPages: 4,
+    minViews: POPULAR,
+  },
+  {
+    id: 'UCpXLDGcGtqkC7MIF5sKYU0w',
+    name: 'Babbu Maan',
+    kind: 'punjabi',
+    maxPages: 12,
+    minViews: POPULAR,
+  },
+  {
+    id: 'UC8MyBFjXbTezvZgMTEBFwgA',
+    name: 'Guru Randhawa',
+    kind: 'punjabi',
+    maxPages: 9,
+    minViews: POPULAR,
+  },
+  {
+    id: 'UCFLP9dMkuE9uaVMauIf-Neg',
+    name: 'Gippy Grewal',
+    kind: 'punjabi',
+    maxPages: 9,
+    minViews: POPULAR,
+  },
+  {
+    id: 'UColNRmGBE3dNzJ89zZZOh2Q',
+    name: 'Brown Town Music',
+    kind: 'punjabi',
+    maxPages: 7,
+    minViews: POPULAR,
+  },
+  {
+    id: 'UC783dnzJqf2ghHp_pFLYbGA',
+    name: 'Desi Melodies',
+    kind: 'punjabi',
+    maxPages: 27,
+    minViews: POPULAR,
+  },
+  {
+    id: 'UCuFwzKrS0wE43CSkyaHBGiQ',
+    name: 'SagaHits',
+    kind: 'punjabi',
+    maxPages: 40,
+    minViews: POPULAR,
+  },
+  // Podcasts and long talks: videos of 15 minutes to 4 hours, 1 lakh views or more.
+  {
+    id: 'UCzwCEE_PchiBULMnAJqhGVg',
+    name: 'Raj Shamani',
+    kind: 'podcasts',
+    maxPages: 30,
+    minViews: POPULAR,
+  },
+  {
+    id: 'UCPxMZIFE856tbTfdkdjzTSQ',
+    name: 'BeerBiceps',
+    kind: 'podcasts',
+    maxPages: 30,
+    minViews: POPULAR,
+  },
+  {
+    id: 'UC2bBsPXFWZWiBmkRiNlz8vg',
+    name: 'Abhijit Chavda',
+    kind: 'podcasts',
+    maxPages: 20,
+    minViews: POPULAR,
+  },
+  {
+    id: 'UC5MaEdGrolKRJXFdXgD7RAA',
+    name: 'Josh Talks',
+    kind: 'podcasts',
+    maxPages: 20,
+    minViews: POPULAR,
+  },
+  {
+    id: 'UCRzYN32xtBf3Yxsx5BvJWJw',
+    name: 'Warikoo',
+    kind: 'podcasts',
+    maxPages: 20,
+    minViews: POPULAR,
+  },
+  {
+    id: 'UCEW_Fg9lQ2VaS7DLVma01Cg',
+    name: 'Raw Talks With VK',
+    kind: 'podcasts',
+    maxPages: 20,
+    minViews: POPULAR,
+  },
   // Film channels. Only full films are kept from these, not their clips (found 2026-12-08).
   { id: 'UCBOmfqgTZi7yDp4-3Lr_3lA', name: 'Shemaroo Movies', kind: 'movies', maxPages: 100 },
   { id: 'UCF1JIbMUs6uqoZEY1Haw0GQ', name: 'Shemaroo', kind: 'movies', maxPages: 150 },
@@ -62,4 +210,8 @@ export const channelIds = (kind: LabelChannel['kind']) =>
 const movieIds = new Set(channelIds('movies'));
 export const isMovieChannel = (channelId: string) => movieIds.has(channelId);
 const officialIds = new Set(LABEL_CHANNELS.map((c) => c.id));
+const podcastIds = new Set([...channelIds('podcasts'), ...channelIds('katha')]);
+export const isPodcastChannel = (channelId: string) => podcastIds.has(channelId);
+const minViews = new Map(LABEL_CHANNELS.map((c) => [c.id, c.minViews ?? 0]));
+export const minViewsOf = (channelId: string) => minViews.get(channelId) ?? 0;
 export const isOfficial = (channelId: string) => officialIds.has(channelId);

@@ -45,6 +45,13 @@ export class SongsController {
   }
 
   @Public()
+  @Get('explore')
+  @ApiOperation({ summary: 'Explore page rows: podcasts, bhajans and Punjabi songs' })
+  async explore(): Promise<{ sections: SongSection[] }> {
+    return { sections: await this.songs.explore() };
+  }
+
+  @Public()
   @Get('search')
   @ApiOperation({ summary: 'Search the label catalogue. Costs no YouTube quota' })
   @ApiQuery({ name: 'q', type: String })

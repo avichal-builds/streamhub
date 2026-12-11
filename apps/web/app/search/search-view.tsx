@@ -18,7 +18,7 @@ const AUTO_BELOW = 10;
 const heading = 'mt-9 mb-4 text-2xl font-bold';
 const chip =
   'h-11 rounded-full bg-raised px-5 font-medium hover:bg-lifted aria-pressed:bg-text aria-pressed:text-ink';
-const FILTERS = ['All', 'Shows', 'Movies', 'Songs', 'Indie'] as const;
+const FILTERS = ['All', 'Shows', 'Movies', 'Songs', 'Podcasts', 'Indie'] as const;
 type Filter = (typeof FILTERS)[number];
 
 const IDEAS = {
@@ -69,6 +69,8 @@ export function SearchView() {
   const movies = videos.data?.movies ?? [];
   const series = videos.data?.shows ?? [];
   const songs = videos.data?.songs ?? [];
+  // An older API (right after a deploy) does not send podcasts yet.
+  const podcasts = videos.data?.podcasts ?? [];
   const tracks = indie.data ?? [];
   const loading = typing || videos.isFetching;
   const done = active && !loading && !videos.isError && !indie.isFetching;
@@ -77,6 +79,7 @@ export function SearchView() {
     Shows: series.length,
     Movies: movies.length,
     Songs: songs.length,
+    Podcasts: podcasts.length,
     Indie: tracks.length,
   };
   const moviesFirst =
@@ -90,7 +93,7 @@ export function SearchView() {
     input.current?.focus();
   };
 
-  const results = (name: 'Movies' | 'Songs', items: Song[], preview: number) =>
+  const results = (name: 'Movies' | 'Songs' | 'Podcasts', items: Song[], preview: number) =>
     shows(name) &&
     items.length > 0 && (
       <section>
@@ -165,11 +168,13 @@ export function SearchView() {
             </div>
           ) : (
             <>
-              {done && series.length + movies.length + songs.length + tracks.length === 0 && (
-                <p className="mt-9 text-xl">
-                  Nothing matches “{text}”. Try another spelling, or an actor or singer.
-                </p>
-              )}
+              {done &&
+                series.length + movies.length + songs.length + podcasts.length + tracks.length ===
+                  0 && (
+                  <p className="mt-9 text-xl">
+                    Nothing matches “{text}”. Try another spelling, or an actor or singer.
+                  </p>
+                )}
               {shows('Shows') && series.length > 0 && (
                 <section>
                   <h2 className={heading}>Shows</h2>
@@ -185,6 +190,7 @@ export function SearchView() {
               {moviesFirst && results('Movies', movies, 4)}
               {results('Songs', songs, 12)}
               {!moviesFirst && results('Movies', movies, 4)}
+              {results('Podcasts', podcasts, 4)}
               {shows('Songs') && (
                 <YoutubeSearch
                   key={settled}

@@ -91,6 +91,10 @@ export function LibraryView() {
         'Liked episodes',
         saved.filter((item) => item.kind === 'episode'),
       )}
+      {list(
+        'Liked podcasts',
+        saved.filter((item) => item.kind === 'podcast'),
+      )}
       {tracks.length > 0 && (
         <section>
           <h2 className={heading}>Liked indie music</h2>

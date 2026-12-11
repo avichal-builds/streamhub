@@ -16,8 +16,8 @@ const chip =
   'flex h-11 shrink-0 items-center rounded-full bg-raised px-5 font-medium hover:bg-lifted aria-[current]:bg-text aria-[current]:text-ink';
 
 /** All sections of a page, or a single one when `?show=` names it. */
-export function VideoBrowser({ page }: { page: 'home' | 'movies' }) {
-  const path = page === 'home' ? '/' : '/movies';
+export function VideoBrowser({ page }: { page: 'home' | 'movies' | 'explore' }) {
+  const path = page === 'home' ? '/' : `/${page}`;
   const router = useRouter();
   const [query, setQuery] = useState('');
   const search = (text: string) => router.push(`/search?q=${encodeURIComponent(text)}`);
