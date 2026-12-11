@@ -107,17 +107,30 @@ describe('songs', () => {
   const get = (path: string) => request(app.getHttpServer()).get(`/api/v1/songs${path}`);
   const ids = (res: request.Response) => res.body.songs.map((s: { id: string }) => s.id);
 
-  it('puts the exact name first, tolerates spelling, and lists label channels only', async () => {
+  it('puts the exact name first, tolerates spelling, and finds saved YouTube search results', async () => {
     await sync.save([
       { ...row('aaaaaaaaaa2', { title: 'Ho Tum Hi Mere' }), views: 5000 },
       row('aaaaaaaaaa1'),
-      row('aaaaaaaaaa3', { channelId: 'UCsomeone' }),
+      { ...row('aaaaaaaaaa3', { channelId: 'UCsomeone', title: 'Alfaaz Tum Hi Ho' }), views: 1 },
     ]);
-    expect(ids(await get('/search?q=tum%20hi%20ho').expect(200))).toEqual([
-      'aaaaaaaaaa1',
-      'aaaaaaaaaa2',
-    ]);
+    const found = ids(await get('/search?q=tum%20hi%20ho').expect(200));
+    expect(found[0]).toBe('aaaaaaaaaa1');
+    expect(found).toEqual(expect.arrayContaining(['aaaaaaaaaa2', 'aaaaaaaaaa3']));
     expect(ids(await get('/search?q=tum%20hee%20ho').expect(200))).toContain('aaaaaaaaaa1');
+  });
+
+  it('keeps songs from other uploaders out of the home page and out of films', async () => {
+    const other = { channelId: 'UCsomeone' };
+    await sync.save([
+      row('aaaaaaaaaa1'),
+      row('aaaaaaaaaa3', other),
+      { ...row('aaaaaaaaaa4', { ...other, title: 'Sholay (1975)' }), kind: 'movie' },
+    ]);
+    const { sections } = (await get('/home').expect(200)).body;
+    const onHome = sections.flatMap((s: { songs: { id: string }[] }) => s.songs.map((x) => x.id));
+    expect(onHome).not.toContain('aaaaaaaaaa3');
+    const film = await get('/search?q=sholay').expect(200);
+    expect(film.body.movies).toHaveLength(0);
   });
 
   it('finds films separately from songs', async () => {

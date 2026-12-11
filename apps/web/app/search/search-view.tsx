@@ -13,6 +13,8 @@ import { useTrackSearch } from '@/lib/music';
 import { useSongSearch } from '@/lib/songs';
 import { YoutubeSearch } from './youtube-search';
 
+/** With fewer songs than this in our catalogue, YouTube is searched too. */
+const AUTO_BELOW = 10;
 const heading = 'mt-9 mb-4 text-2xl font-bold';
 const chip =
   'h-11 rounded-full bg-raised px-5 font-medium hover:bg-lifted aria-pressed:bg-text aria-pressed:text-ink';
@@ -183,7 +185,13 @@ export function SearchView() {
               {moviesFirst && results('Movies', movies, 4)}
               {results('Songs', songs, 12)}
               {!moviesFirst && results('Movies', movies, 4)}
-              {shows('Songs') && <YoutubeSearch key={settled} text={settled} />}
+              {shows('Songs') && (
+                <YoutubeSearch
+                  key={settled}
+                  text={settled}
+                  auto={done && songs.length < AUTO_BELOW}
+                />
+              )}
               {shows('Indie') && (indie.isFetching || tracks.length > 0) && (
                 <section>
                   <h2 className={heading}>Indie music on Audius</h2>

@@ -192,7 +192,9 @@ export class SongsService {
   private async find(text: string, kind: Song['kind'], limit: number): Promise<Song[]> {
     const query = toPrefixQuery(text);
     if (!query) return [];
-    const where = Prisma.sql`kind = ${kind} AND ${this.listed()}`;
+    // Songs saved from earlier YouTube searches count here: somebody looked for them by name.
+    // Films from other uploaders stay out, because those are often pirated.
+    const where = Prisma.sql`kind = ${kind} AND ${kind === 'song' ? this.fresh() : this.listed()}`;
     const rows = await this.prisma.$queryRaw<SongRow[]>`
       SELECT ${COLUMNS} FROM youtube_songs
       WHERE ${DOCUMENT} @@ to_tsquery('simple', ${query}) AND ${where}
@@ -329,6 +331,11 @@ export class SongsService {
 
   /** Songs found through a live YouTube search can come from anyone, so lists leave them out. */
   private listed(): Prisma.Sql {
-    return Prisma.sql`official AND refreshed_at > ${new Date(Date.now() - MAX_AGE_MS)}`;
+    return Prisma.sql`official AND ${this.fresh()}`;
+  }
+
+  /** Not older than YouTube lets us keep it. */
+  private fresh(): Prisma.Sql {
+    return Prisma.sql`refreshed_at > ${new Date(Date.now() - MAX_AGE_MS)}`;
   }
 }

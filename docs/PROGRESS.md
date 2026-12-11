@@ -1,6 +1,6 @@
 # StreamHub – Progress Log
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-11_
 
 ## Current position
 
@@ -36,6 +36,7 @@ _Last updated: 2026-12-10_
 - Prisma pinned to `7.10.1` (npm `latest` is an 8.0 release candidate). Own zod validation pipe, because `nestjs-zod` does not support NestJS 12 yet.
 - [ADR-0002](adr/0002-music-from-audius.md): music from Audius, verified artists only.
 - [ADR-0003](adr/0003-bollywood-from-youtube.md): Bollywood songs and films through the official YouTube API and player.
+- 2026-12-11: search covers all of YouTube. A search with fewer than 10 songs in our catalogue also asks YouTube by itself (signed-in users only, 100 searches a day for the whole site). Every answer is saved, so the same song is found without YouTube next time. 16 singers' own channels added (Hamza Malik, Zain Zohaib, Atif Aslam, Diljit Dosanjh, Karan Aujla and others). Songs saved from searches show in search but not on the home page. Films from other uploaders stay out (piracy risk).
 - 2026-12-10: visible name AviStream (no app or company found with that name). Installable web app first: manifest, icons and a service worker that only shows an offline page. Nothing is cached, and YouTube videos are never stored or played in the background (YouTube terms). Play Store ($25) and Apple ($99/year) need the owner's approval.
 
 ## Known gaps

@@ -2,14 +2,19 @@
 
 import type { Song } from '@streamhub/shared';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SongCard, songGrid } from '@/components/song-card';
 import { ApiError, useSession } from '@/lib/session';
 import { searchYoutube } from '@/lib/songs';
 
-/** Extra search through all of YouTube, only on request: the site gets 100 of these a day. */
-export function YoutubeSearch({ text }: { text: string }) {
+/**
+ * Extra search through all of YouTube. The site gets 100 of these a day, so it starts by itself
+ * only for signed-in people and only when our own catalogue found little (`auto`). Answers are
+ * saved on the server, so the same song is found without YouTube the next time.
+ */
+export function YoutubeSearch({ text, auto }: { text: string; auto: boolean }) {
   const signedIn = useSession((s) => s.status === 'user');
+  const started = useRef(false);
   const [songs, setSongs] = useState<Song[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
@@ -30,6 +35,14 @@ export function YoutubeSearch({ text }: { text: string }) {
       setBusy(false);
     }
   }
+
+  useEffect(() => {
+    if (auto && signedIn && !started.current) {
+      started.current = true;
+      void run();
+    }
+    // Starts once per search (see `started`); `run` is not a dependency on purpose.
+  }, [auto, signedIn]);
 
   if (songs) {
     return (
